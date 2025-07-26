@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@theme {
+  --color-background: 240 10% 99%;
+  --color-foreground: 240 10% 9%;
+  --color-card: 0 0% 100%;
+  --color-card-foreground: 240 10% 9%;
+  --color-popover: 0 0% 100%;
+  --color-popover-foreground: 240 10% 9%;
+  --color-primary: 265 89% 65%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-secondary: 240 5% 96%;
+  --color-secondary-foreground: 240 6% 10%;
+  --color-muted: 240 5% 96%;
+  --color-muted-foreground: 240 4% 46%;
+  --color-accent: 240 5% 96%;
+  --color-accent-foreground: 240 6% 10%;
+  --color-destructive: 0 84% 60%;
+  --color-destructive-foreground: 0 0% 98%;
+  --color-border: 240 6% 90%;
+  --color-input: 240 6% 90%;
+  --color-ring: 265 89% 65%;
+  --radius: 0.75rem;
+
+  /* Lovable brand colors */
+  --color-lovable-purple: 265 89% 65%;
+  --color-lovable-blue: 217 91% 60%;
+  --color-lovable-pink: 330 81% 60%;
+  --color-lovable-orange: 25 95% 53%;
+
+  /* Sidebar colors */
+  --color-sidebar-background: 0 0% 98%;
+  --color-sidebar-foreground: 240 5.3% 26.1%;
+  --color-sidebar-primary: 240 5.9% 10%;
+  --color-sidebar-primary-foreground: 0 0% 98%;
+  --color-sidebar-accent: 240 4.8% 95.9%;
+  --color-sidebar-accent-foreground: 240 5.9% 10%;
+  --color-sidebar-border: 220 13% 91%;
+  --color-sidebar-ring: 217.2 91.2% 59.8%;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme dark {
+  --color-background: 240 10% 4%;
+  --color-foreground: 240 5% 98%;
+  --color-card: 240 10% 6%;
+  --color-card-foreground: 240 5% 98%;
+  --color-popover: 240 10% 6%;
+  --color-popover-foreground: 240 5% 98%;
+  --color-primary: 265 89% 65%;
+  --color-primary-foreground: 240 10% 4%;
+  --color-secondary: 240 4% 16%;
+  --color-secondary-foreground: 240 5% 98%;
+  --color-muted: 240 4% 16%;
+  --color-muted-foreground: 240 5% 65%;
+  --color-accent: 240 4% 16%;
+  --color-accent-foreground: 240 5% 98%;
+  --color-destructive: 0 62% 30%;
+  --color-destructive-foreground: 240 5% 98%;
+  --color-border: 240 4% 18%;
+  --color-input: 240 4% 18%;
+  --color-ring: 265 89% 65%;
+  --color-sidebar-background: 240 5.9% 10%;
+  --color-sidebar-foreground: 240 4.8% 95.9%;
+  --color-sidebar-primary: 224.3 76.3% 48%;
+  --color-sidebar-primary-foreground: 0 0% 100%;
+  --color-sidebar-accent: 240 3.7% 15.9%;
+  --color-sidebar-accent-foreground: 240 4.8% 95.9%;
+  --color-sidebar-border: 240 3.7% 15.9%;
+  --color-sidebar-ring: 217.2 91.2% 59.8%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .glass-card {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.25),
+      rgba(255, 255, 255, 0.1)
+    );
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  }
+
+  .hero-gradient {
+    background: linear-gradient(
+      135deg,
+      hsl(217 91% 60%),
+      hsl(265 89% 65%),
+      hsl(330 81% 60%),
+      hsl(25 95% 53%)
+    );
+  }
+
+  .transition-smooth {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+@layer utilities {
+  .animate-gradient-shift {
+    animation: gradient-shift 8s ease infinite;
+    background-size: 400% 400%;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+}
+
+@keyframes gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
 }
