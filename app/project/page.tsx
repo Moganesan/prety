@@ -21,6 +21,7 @@ interface FileNode {
   children?: FileNode[];
   content?: string;
   language?: string;
+  path?: string;
 }
 
 const Project = () => {
@@ -118,7 +119,7 @@ const Project = () => {
           <div className="w-64 border-r border-border">
             <FileExplorer
               onFileSelect={setSelectedFile}
-              selectedFile={selectedFile?.name || null}
+              selectedFile={selectedFile}
             />
           </div>
 
