@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
-
 @theme {
   --color-background: 240 10% 99%;
   --color-foreground: 240 10% 9%;
