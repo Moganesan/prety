@@ -28,6 +28,7 @@ interface FileNode {
   children?: FileNode[];
   content?: string;
   language?: string;
+  path?: string; // Added path for saving
 }
 
 interface Tab {
@@ -42,9 +43,14 @@ interface Tab {
 interface CodeEditorProps {
   selectedFile: FileNode | null;
   isOutputView: boolean;
+  onSaveFile: (path: string, content: string) => void;
 }
 
-const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
+const CodeEditor = ({
+  selectedFile,
+  isOutputView,
+  onSaveFile,
+}: CodeEditorProps) => {
   const [openTabs, setOpenTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [cursorPosition, setCursorPosition] = useState({ line: 1, column: 1 });
@@ -325,7 +331,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   const saveCurrentTab = () => {
     if (activeTabId) {
       const activeTab = openTabs.find(tab => tab.id === activeTabId);
-      if (activeTab) {
+      if (activeTab && selectedFile?.path) {
         setOpenTabs(prev =>
           prev.map(tab => {
             if (tab.id === activeTabId) {
@@ -338,6 +344,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
             return tab;
           })
         );
+        onSaveFile(selectedFile.path, activeTab.content);
       }
     }
   };
@@ -408,6 +415,17 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
     // Ctrl/Cmd + D: Select Next Occurrence
     // Ctrl/Cmd + Shift + F: Format Document (if available)
   };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveCurrentTab();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeTabId, openTabs]);
 
   // Get current active tab
   const activeTab = openTabs.find(tab => tab.id === activeTabId);

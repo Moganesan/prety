@@ -26,32 +26,289 @@ interface FileNode {
   path?: string;
 }
 
+// Copy the actual fileTree array from FileExplorer.tsx here:
+const initialFileTree: FileNode[] = [
+  {
+    name: "src",
+    type: "folder",
+    path: "src",
+    children: [
+      {
+        name: "components",
+        type: "folder",
+        path: "src/components",
+        children: [
+          {
+            name: "Header.tsx",
+            type: "file",
+            path: "src/components/Header.tsx",
+            language: "typescript",
+            content: `import { Button } from "@/components/ui/button";
+
+const Header = () => {
+  return (
+    <header className="fixed top-0 w-full z-50">
+      <div className="container mx-auto px-6 py-4">
+        <h1>My App</h1>
+      </div>
+    </header>
+  );
+};
+
+export default Header;`,
+          },
+          {
+            name: "Sidebar.tsx",
+            type: "file",
+            path: "src/components/Sidebar.tsx",
+            language: "typescript",
+            content: `import React from 'react';
+
+const Sidebar = () => {
+  return (
+    <aside className="w-64 bg-background border-r border-border">
+      <div className="p-4">
+        <h2 className="text-lg font-semibold">Sidebar</h2>
+        <nav className="mt-4">
+          <ul className="space-y-2">
+            <li><a href="#" className="text-muted-foreground hover:text-foreground">Dashboard</a></li>
+            <li><a href="#" className="text-muted-foreground hover:text-foreground">Projects</a></li>
+            <li><a href="#" className="text-muted-foreground hover:text-foreground">Settings</a></li>
+          </ul>
+        </nav>
+      </div>
+    </aside>
+  );
+};
+
+export default Sidebar;`,
+          },
+        ],
+      },
+      {
+        name: "pages",
+        type: "folder",
+        path: "src/pages",
+        children: [
+          {
+            name: "Index.tsx",
+            type: "file",
+            path: "src/pages/Index.tsx",
+            language: "typescript",
+            content: `import Header from "@/components/Header";
+
+const Index = () => {
+  return (
+    <div className="min-h-screen">
+      <Header />
+      <main className="pt-20 px-6">
+        <h1>Welcome to VibeCoding</h1>
+        <p>Start building amazing things!</p>
+      </main>
+    </div>
+  );
+};
+
+export default Index;`,
+          },
+          {
+            name: "About.tsx",
+            type: "file",
+            path: "src/pages/About.tsx",
+            language: "typescript",
+            content: `import React from 'react';
+
+const About = () => {
+  return (
+    <div className="min-h-screen pt-20 px-6">
+      <h1 className="text-3xl font-bold mb-4">About Us</h1>
+      <p className="text-muted-foreground">
+        We are passionate about creating amazing web applications.
+      </p>
+    </div>
+  );
+};
+
+export default About;`,
+          },
+        ],
+      },
+      {
+        name: "App.tsx",
+        type: "file",
+        path: "src/App.tsx",
+        language: "typescript",
+        content: `import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Header from './components/Header';
+import Index from './pages/Index';
+import About from './pages/About';
+
+function App() {
+  return (
+    <Router>
+      <div className="App">
+        <Header />
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/about" element={<About />} />
+        </Routes>
+      </div>
+    </Router>
+  );
+}
+
+export default App;`,
+      },
+      {
+        name: "main.tsx",
+        type: "file",
+        path: "src/main.tsx",
+        language: "typescript",
+        content: `import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './index.css';
+
+const root = ReactDOM.createRoot(
+  document.getElementById('root') as HTMLElement
+);
+
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);`,
+      },
+    ],
+  },
+  {
+    name: "public",
+    type: "folder",
+    path: "public",
+    children: [
+      {
+        name: "index.html",
+        type: "file",
+        path: "public/index.html",
+        language: "html",
+        content: `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Web site created using create-react-app" />
+    <title>React App</title>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>`,
+      },
+      { name: "favicon.ico", type: "file", path: "public/favicon.ico" },
+    ],
+  },
+  {
+    name: "package.json",
+    type: "file",
+    path: "package.json",
+    language: "json",
+    content: `...`,
+  },
+  {
+    name: "tailwind.config.ts",
+    type: "file",
+    path: "tailwind.config.ts",
+    language: "typescript",
+    content: `...`,
+  },
+  {
+    name: "README.md",
+    type: "file",
+    path: "README.md",
+    language: "markdown",
+    content: `# My App
+
+This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+...`,
+  },
+];
+
+const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
+  for (const node of tree) {
+    if (node.path === path) return node;
+    if (node.children) {
+      const found = findFileNode(node.children, path);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+
+const updateFileContent = (
+  tree: FileNode[],
+  path: string,
+  newContent: string
+): FileNode[] => {
+  return tree.map(node => {
+    if (node.type === "file" && node.path === path) {
+      return { ...node, content: newContent };
+    } else if (node.children) {
+      return {
+        ...node,
+        children: updateFileContent(node.children, path, newContent),
+      };
+    }
+    return node;
+  });
+};
+
 const Project = () => {
   const [isOutputView, setIsOutputView] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
+  const [fileTree, setFileTree] = useState<FileNode[]>(initialFileTree);
+  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isDark, setIsDark] = useState(true);
+
+  const selectedFile = selectedFilePath
+    ? findFileNode(fileTree, selectedFilePath)
+    : null;
+
+  const handleFileSelect = (file: FileNode) => {
+    setSelectedFilePath(file.path || null);
+  };
+
+  const handleSaveFile = (path: string, newContent: string) => {
+    setFileTree(prev => updateFileContent(prev, path, newContent));
+  };
 
   const toggleTheme = () => {
     const newIsDark = !isDark;
     setIsDark(newIsDark);
     if (newIsDark) {
-      document.documentElement.classList.add('dark');
+      document.documentElement.classList.add("dark");
     } else {
-      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.remove("dark");
     }
   };
 
   useEffect(() => {
     // Initialize theme on mount
-    const isDarkMode = document.documentElement.classList.contains('dark');
+    const isDarkMode = document.documentElement.classList.contains("dark");
     setIsDark(isDarkMode);
   }, []);
 
   return (
-    <div className={`h-screen flex flex-col ${isDark ? 'bg-gray-900 text-white' : 'bg-white text-black'}`}>
+    <div
+      className={`h-screen flex flex-col ${isDark ? "bg-gray-900 text-white" : "bg-white text-black"}`}
+    >
       {/* Top Header */}
-      <header className={`flex items-center justify-between px-4 py-2 border-b ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-100 border-gray-200'}`}>
+      <header
+        className={`flex items-center justify-between px-4 py-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+      >
         <div className="flex items-center space-x-4">
           <Button
             variant="ghost"
@@ -65,12 +322,16 @@ const Project = () => {
               <span className="text-white font-bold text-xs">V</span>
             </div>
             <div>
-              <span className={`font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
+              <span
+                className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
+              >
                 VibeCoding Platform
               </span>
             </div>
           </div>
-          <div className={`flex items-center space-x-1 text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <div
+            className={`flex items-center space-x-1 text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
+          >
             <GitBranch className="h-3 w-3" />
             <span>main</span>
           </div>
@@ -81,7 +342,7 @@ const Project = () => {
             variant={isOutputView ? "default" : "ghost"}
             size="sm"
             onClick={() => setIsOutputView(false)}
-            className={isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}
+            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
           >
             <Code className="h-4 w-4 mr-1" />
             Editor
@@ -90,13 +351,19 @@ const Project = () => {
             variant={isOutputView ? "ghost" : "default"}
             size="sm"
             onClick={() => setIsOutputView(true)}
-            className={isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}
+            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
           >
             <Eye className="h-4 w-4 mr-1" />
             Output
           </Button>
-          <div className={`w-px h-6 mx-2 ${isDark ? 'bg-gray-700' : 'bg-gray-300'}`} />
-          <Button variant="ghost" size="sm" className={isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}>
+          <div
+            className={`w-px h-6 mx-2 ${isDark ? "bg-gray-700" : "bg-gray-300"}`}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+          >
             <Play className="h-4 w-4 mr-1" />
             Run
           </Button>
@@ -107,10 +374,23 @@ const Project = () => {
             <Share className="h-4 w-4 mr-1" />
             Publish
           </Button>
-          <Button variant="ghost" size="sm" onClick={toggleTheme} className={isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}>
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
           </Button>
-          <Button variant="ghost" size="sm" className={isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+          >
             <Settings className="h-4 w-4" />
           </Button>
         </div>
@@ -132,7 +412,7 @@ const Project = () => {
           variant="ghost"
           size="sm"
           className={`absolute left-80 top-1/2 transform -translate-y-1/2 z-10 border shadow-sm ${
-            isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
+            isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
           }`}
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
         >
@@ -142,10 +422,13 @@ const Project = () => {
         {/* Right Side - File Explorer + Editor */}
         <div className="flex-1 flex overflow-hidden">
           {/* File Explorer */}
-          <div className={`w-64 border-r ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+          <div
+            className={`w-64 border-r ${isDark ? "border-gray-700" : "border-gray-200"}`}
+          >
             <FileExplorer
-              onFileSelect={setSelectedFile}
+              onFileSelect={handleFileSelect}
               selectedFile={selectedFile}
+              fileTree={fileTree}
             />
           </div>
 
@@ -154,13 +437,16 @@ const Project = () => {
             <CodeEditor
               selectedFile={selectedFile}
               isOutputView={isOutputView}
+              onSaveFile={handleSaveFile}
             />
           </div>
         </div>
       </div>
 
       {/* Bottom Status Bar */}
-      <div className={`flex items-center justify-between px-4 py-1 border-t text-xs ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-100 border-gray-200 text-gray-600'}`}>
+      <div
+        className={`flex items-center justify-between px-4 py-1 border-t text-xs ${isDark ? "bg-gray-800 border-gray-700 text-gray-400" : "bg-gray-100 border-gray-200 text-gray-600"}`}
+      >
         <div className="flex items-center space-x-4">
           <span className="flex items-center space-x-1">
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
