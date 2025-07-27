@@ -49,9 +49,9 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [cursorPosition, setCursorPosition] = useState({ line: 1, column: 1 });
   const editorRef = useRef<any>(null);
-  
+
   // Check if dark mode is active
-  const isDark = document.documentElement.classList.contains('dark');
+  const isDark = document.documentElement.classList.contains("dark");
 
   // Get language from file extension
   const getLanguageFromFileName = (fileName: string): string => {
@@ -214,7 +214,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   // Get Prettier plugins
   const getPrettierPlugins = (language: string) => {
     const plugins = [];
-    
+
     if (["javascript", "typescript", "jsx", "tsx"].includes(language)) {
       plugins.push(parserBabel);
     }
@@ -230,7 +230,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
     if (language === "yaml") {
       plugins.push(parserYaml);
     }
-    
+
     return plugins;
   };
 
@@ -239,11 +239,11 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
     try {
       const parser = getPrettierParser(language);
       const plugins = getPrettierPlugins(language);
-      
+
       if (plugins.length === 0) {
         return code; // Return original code if no parser available
       }
-      
+
       const result = await prettier.format(code, {
         parser,
         plugins,
@@ -254,7 +254,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
         printWidth: 80,
         trailingComma: "es5",
       });
-      
+
       return result;
     } catch (error) {
       console.error("Formatting error:", error);
@@ -266,7 +266,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   useEffect(() => {
     if (selectedFile && selectedFile.type === "file") {
       const tabId = selectedFile.name;
-      const existingTab = openTabs.find((tab) => tab.id === tabId);
+      const existingTab = openTabs.find(tab => tab.id === tabId);
 
       if (!existingTab) {
         const language = getLanguageFromFileName(selectedFile.name);
@@ -283,7 +283,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
           originalContent: content,
         };
 
-        setOpenTabs((prev) => [...prev, newTab]);
+        setOpenTabs(prev => [...prev, newTab]);
         setActiveTabId(tabId);
       } else {
         setActiveTabId(tabId);
@@ -293,7 +293,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
 
   // Close a tab
   const closeTab = (tabId: string) => {
-    const newTabs = openTabs.filter((tab) => tab.id !== tabId);
+    const newTabs = openTabs.filter(tab => tab.id !== tabId);
     setOpenTabs(newTabs);
 
     if (activeTabId === tabId) {
@@ -307,8 +307,8 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
 
   // Update tab content
   const updateTabContent = (tabId: string, newContent: string) => {
-    setOpenTabs((prev) =>
-      prev.map((tab) => {
+    setOpenTabs(prev =>
+      prev.map(tab => {
         if (tab.id === tabId) {
           return {
             ...tab,
@@ -324,10 +324,10 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   // Save current tab
   const saveCurrentTab = () => {
     if (activeTabId) {
-      const activeTab = openTabs.find((tab) => tab.id === activeTabId);
+      const activeTab = openTabs.find(tab => tab.id === activeTabId);
       if (activeTab) {
-        setOpenTabs((prev) =>
-          prev.map((tab) => {
+        setOpenTabs(prev =>
+          prev.map(tab => {
             if (tab.id === activeTabId) {
               return {
                 ...tab,
@@ -345,7 +345,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   // Copy current tab content
   const copyCurrentTabContent = () => {
     if (activeTabId) {
-      const activeTab = openTabs.find((tab) => tab.id === activeTabId);
+      const activeTab = openTabs.find(tab => tab.id === activeTabId);
       if (activeTab) {
         navigator.clipboard.writeText(activeTab.content);
       }
@@ -355,12 +355,15 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   // Format current tab
   const formatCurrentTab = async () => {
     if (activeTabId && editorRef.current) {
-      const activeTab = openTabs.find((tab) => tab.id === activeTabId);
+      const activeTab = openTabs.find(tab => tab.id === activeTabId);
       if (activeTab) {
         try {
-          const formattedCode = await formatCode(activeTab.content, activeTab.language);
+          const formattedCode = await formatCode(
+            activeTab.content,
+            activeTab.language
+          );
           updateTabContent(activeTabId, formattedCode);
-          
+
           // Update editor content
           editorRef.current.setValue(formattedCode);
         } catch (error) {
@@ -378,15 +381,20 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   };
 
   // Handle editor mount
-  const handleEditorDidMount = (editor: any) => {
+  const handleEditorDidMount = (editor: any, monaco: any) => {
     editorRef.current = editor;
-    
+
     // Update cursor position
     editor.onDidChangeCursorPosition((e: any) => {
       setCursorPosition({
         line: e.position.lineNumber,
         column: e.position.column,
       });
+    });
+
+    // ⌨️ Add Ctrl+S / Cmd+S shortcut
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+      saveCurrentTab(); // Call your existing save function
     });
 
     // Note: Monaco Editor has built-in keyboard shortcuts
@@ -402,22 +410,34 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   };
 
   // Get current active tab
-  const activeTab = openTabs.find((tab) => tab.id === activeTabId);
+  const activeTab = openTabs.find(tab => tab.id === activeTabId);
 
   if (isOutputView) {
     return (
-      <div className={`h-full flex flex-col ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
-        <div className={`flex items-center justify-between p-2 border-b ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-100 border-gray-200'}`}>
+      <div
+        className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+      >
+        <div
+          className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+        >
           <div className="flex items-center space-x-2">
-            <Eye className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
-            <span className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>Output Preview</span>
+            <Eye
+              className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+            />
+            <span
+              className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
+            >
+              Output Preview
+            </span>
           </div>
           <Button variant="ghost" size="sm">
             <Settings className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className={`flex-1 border m-2 rounded ${isDark ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'}`}>
+        <div
+          className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+        >
           <iframe
             src="/"
             className="w-full h-full rounded"
@@ -429,17 +449,25 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
   }
 
   return (
-    <div className={`h-full flex flex-col ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+    <div
+      className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+    >
       {/* Tab Bar */}
-      <div className={`flex items-center border-b min-h-[40px] ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-100 border-gray-200'}`}>
+      <div
+        className={`flex items-center border-b min-h-[40px] ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+      >
         <div className="flex items-center flex-1 overflow-x-auto">
-          {openTabs.map((tab) => (
+          {openTabs.map(tab => (
             <div
               key={tab.id}
               className={`flex items-center space-x-2 px-3 py-2 text-sm border-r cursor-pointer transition-colors ${
                 activeTabId === tab.id
-                  ? isDark ? "bg-gray-900 text-white border-gray-700" : "bg-white text-black border-gray-200"
-                  : isDark ? "text-gray-400 hover:bg-gray-700 border-gray-700" : "text-gray-600 hover:bg-gray-200 border-gray-200"
+                  ? isDark
+                    ? "bg-gray-900 text-white border-gray-700"
+                    : "bg-white text-black border-gray-200"
+                  : isDark
+                    ? "text-gray-400 hover:bg-gray-700 border-gray-700"
+                    : "text-gray-600 hover:bg-gray-200 border-gray-200"
               }`}
               onClick={() => setActiveTabId(tab.id)}
             >
@@ -450,7 +478,7 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
               )}
               <X
                 className="h-3 w-3 hover:text-foreground opacity-60 hover:opacity-100"
-                onClick={(e) => {
+                onClick={e => {
                   e.stopPropagation();
                   closeTab(tab.id);
                 }}
@@ -528,9 +556,9 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
               autoIndent: "full",
               formatOnPaste: true,
               formatOnType: true,
-              folding: true,
+              folding: false,
               foldingStrategy: "auto",
-              showFoldingControls: "always",
+              showFoldingControls: "never",
               unfoldOnClickAfterEnd: false,
               links: true,
               colorDecorators: true,
@@ -544,11 +572,21 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
             }}
           />
         ) : (
-          <div className={`flex items-center justify-center h-full ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          <div
+            className={`flex items-center justify-center h-full ${isDark ? "text-gray-400" : "text-gray-600"}`}
+          >
             <div className="text-center">
-              <FileText className={`h-12 w-12 mx-auto mb-4 ${isDark ? 'opacity-30' : 'opacity-50'}`} />
-              <p className={`text-lg font-medium ${isDark ? 'text-gray-300' : 'text-gray-800'}`}>No file selected</p>
-              <p className={`text-sm ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+              <FileText
+                className={`h-12 w-12 mx-auto mb-4 ${isDark ? "opacity-30" : "opacity-50"}`}
+              />
+              <p
+                className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+              >
+                No file selected
+              </p>
+              <p
+                className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+              >
                 Select a file from the explorer to start editing
               </p>
             </div>
@@ -557,7 +595,9 @@ const CodeEditor = ({ selectedFile, isOutputView }: CodeEditorProps) => {
       </div>
 
       {/* Status Bar */}
-      <div className={`flex items-center justify-between px-4 py-1 border-t text-xs ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-100 border-gray-200 text-gray-600'}`}>
+      <div
+        className={`flex items-center justify-between px-4 py-1 border-t text-xs ${isDark ? "bg-gray-800 border-gray-700 text-gray-400" : "bg-gray-100 border-gray-200 text-gray-600"}`}
+      >
         <div className="flex items-center space-x-4">
           <span>{activeTab ? `${activeTab.language} React` : "No file"}</span>
           <span>UTF-8</span>
