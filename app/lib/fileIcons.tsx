@@ -3,7 +3,7 @@ import { FaJs, FaCss3Alt, FaHtml5, FaReact, FaMarkdown } from "react-icons/fa";
 import React from "react";
 
 export function getFileIcon(fileName: string) {
-  const ext = fileName.split('.').pop()?.toLowerCase();
+  const ext = fileName.split(".").pop()?.toLowerCase();
   switch (ext) {
     case "js":
     case "jsx":
@@ -28,4 +28,13 @@ export function getFileIcon(fileName: string) {
     default:
       return <MdInsertDriveFile className="h-4 w-4 text-gray-400" />;
   }
-} 
+}
+
+// Utility function to set cursor position at the end of input
+export function setCursorToEnd(inputElement: HTMLInputElement) {
+  if (inputElement) {
+    const length = inputElement.value.length;
+    inputElement.setSelectionRange(length, length);
+    inputElement.focus();
+  }
+}

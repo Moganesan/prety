@@ -248,7 +248,10 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
   return null;
 };
 
-const findFileNodeByName = (tree: FileNode[], name: string): FileNode | null => {
+const findFileNodeByName = (
+  tree: FileNode[],
+  name: string
+): FileNode | null => {
   for (const node of tree) {
     if (node.name === name && node.type === "file") return node;
     if (node.children) {
@@ -293,10 +296,10 @@ const Project = () => {
     const updateTime = () => {
       setCurrentTime(new Date().toLocaleTimeString());
     };
-    
+
     updateTime(); // Set initial time
     const interval = setInterval(updateTime, 1000); // Update every second
-    
+
     return () => clearInterval(interval);
   }, []);
 
@@ -304,17 +307,16 @@ const Project = () => {
     ? findFileNode(fileTree, selectedFilePath)
     : null;
 
-  const handleFileSelect = (file: FileNode | null) => {    
+  const handleFileSelect = (file: FileNode | null) => {
     if (!file) {
       // Clear selected file when null is passed (all tabs closed)
       setSelectedFilePath(null);
       return;
     }
-    
+
     // First try to find the fileby name in the file tree
     const foundFile = findFileNodeByName(fileTree, file.name);
 
-    
     if (foundFile && foundFile.path) {
       // Use the found file's path
       setSelectedFilePath(foundFile.path);
@@ -329,6 +331,47 @@ const Project = () => {
 
   const handleSaveFile = (path: string, newContent: string) => {
     setFileTree(prev => updateFileContent(prev, path, newContent));
+  };
+
+  // Add the rename file handler
+  const handleRenameFile = (oldPath: string, newName: string) => {
+    console.log(`Renaming ${oldPath} to ${newName}`);
+
+    const updateNodeInTree = (nodes: FileNode[]): FileNode[] => {
+      return nodes.map(node => {
+        if (node.path === oldPath) {
+          // Create new path by replacing the old name with new name
+          const newPath = node.path?.replace(node.name, newName) || newName;
+
+          return {
+            ...node,
+            name: newName,
+            path: newPath,
+          };
+        }
+
+        // Recursively update children if this is a folder
+        if (node.children) {
+          return {
+            ...node,
+            children: updateNodeInTree(node.children),
+          };
+        }
+
+        return node;
+      });
+    };
+
+    setFileTree(prevTree => updateNodeInTree(prevTree));
+
+    // Update selected file if it was the renamed one
+    if (selectedFilePath === oldPath) {
+      const newPath = selectedFilePath.replace(
+        selectedFile?.name || "",
+        newName
+      );
+      setSelectedFilePath(newPath);
+    }
   };
 
   const toggleTheme = () => {
@@ -353,22 +396,25 @@ const Project = () => {
     setIsResizing(true);
   };
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!isResizing) return;
-    
-    const newWidth = e.clientX;
-    const minWidth = 250; // Static minimum width
-    const maxWidth = 1000; // Static maximum width
-    
-    if (newWidth >= minWidth && newWidth <= maxWidth) {
-      // Reduce speed by using a smaller increment
-      const currentWidth = sidebarWidth;
-      const diff = newWidth - currentWidth;
-      const speedFactor = 0.2; // Much slower resizing
-      
-      setSidebarWidth(currentWidth + (diff * speedFactor));
-    }
-  }, [isResizing, sidebarWidth]);
+  const handleMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (!isResizing) return;
+
+      const newWidth = e.clientX;
+      const minWidth = 250; // Static minimum width
+      const maxWidth = 1000; // Static maximum width
+
+      if (newWidth >= minWidth && newWidth <= maxWidth) {
+        // Reduce speed by using a smaller increment
+        const currentWidth = sidebarWidth;
+        const diff = newWidth - currentWidth;
+        const speedFactor = 0.2; // Much slower resizing
+
+        setSidebarWidth(currentWidth + diff * speedFactor);
+      }
+    },
+    [isResizing, sidebarWidth]
+  );
 
   // Resize handlers for explorer
   const handleExplorerMouseDown = (e: React.MouseEvent) => {
@@ -377,24 +423,39 @@ const Project = () => {
     setIsExplorerResizing(true);
   };
 
-  const handleExplorerMouseMove = useCallback((e: MouseEvent) => {
-    if (!isExplorerResizing) return;
-    
-    console.log("Explorer resize moving, clientX:", e.clientX, "sidebarWidth:", sidebarWidth);
-    
-    // Calculate width directly from mouse position
-    const newWidth = e.clientX - sidebarWidth;
-    const minWidth = 150; // Reduced minimum width for explorer
-    const maxWidth = 250; // Further reduced maximum width for explorer
-    
-    console.log("Calculated newWidth:", newWidth, "minWidth:", minWidth, "maxWidth:", maxWidth);
-    
-    if (newWidth >= minWidth && newWidth <= maxWidth) {
-      // Set width directly without speed factor for more responsive resizing
-      console.log("Setting explorer width to:", newWidth);
-      setExplorerWidth(newWidth);
-    }
-  }, [isExplorerResizing, sidebarWidth]);
+  const handleExplorerMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (!isExplorerResizing) return;
+
+      console.log(
+        "Explorer resize moving, clientX:",
+        e.clientX,
+        "sidebarWidth:",
+        sidebarWidth
+      );
+
+      // Calculate width directly from mouse position
+      const newWidth = e.clientX - sidebarWidth;
+      const minWidth = 150; // Reduced minimum width for explorer
+      const maxWidth = 250; // Further reduced maximum width for explorer
+
+      console.log(
+        "Calculated newWidth:",
+        newWidth,
+        "minWidth:",
+        minWidth,
+        "maxWidth:",
+        maxWidth
+      );
+
+      if (newWidth >= minWidth && newWidth <= maxWidth) {
+        // Set width directly without speed factor for more responsive resizing
+        console.log("Setting explorer width to:", newWidth);
+        setExplorerWidth(newWidth);
+      }
+    },
+    [isExplorerResizing, sidebarWidth]
+  );
 
   const handleMouseUp = useCallback(() => {
     setIsResizing(false);
@@ -403,24 +464,24 @@ const Project = () => {
 
   useEffect(() => {
     if (isResizing) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+
       return () => {
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        document.removeEventListener("mousemove", handleMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
       };
     }
   }, [isResizing, handleMouseMove, handleMouseUp]);
 
   useEffect(() => {
     if (isExplorerResizing) {
-      document.addEventListener('mousemove', handleExplorerMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      
+      document.addEventListener("mousemove", handleExplorerMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+
       return () => {
-        document.removeEventListener('mousemove', handleExplorerMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        document.removeEventListener("mousemove", handleExplorerMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
       };
     }
   }, [isExplorerResizing, handleExplorerMouseMove, handleMouseUp]);
@@ -539,7 +600,10 @@ const Project = () => {
         {/* Resize Handle */}
         <div
           className="w-1 cursor-col-resize"
-          style={{ background: isResizing ? "#23242d" : "#23242d", cursor: "col-resize" }}
+          style={{
+            background: isResizing ? "#23242d" : "#23242d",
+            cursor: "col-resize",
+          }}
           onMouseDown={handleMouseDown}
         />
 
@@ -557,13 +621,17 @@ const Project = () => {
               onFileSelect={handleFileSelect}
               selectedFile={selectedFile}
               fileTree={fileTree}
+              onRenameFile={handleRenameFile}
             />
           </div>
 
           {/* Explorer Resize Handle */}
           <div
             className="w-1 cursor-col-resize"
-            style={{ background: isExplorerResizing ? "#23242d" : "#23242d", cursor: "col-resize" }}
+            style={{
+              background: isExplorerResizing ? "#23242d" : "#23242d",
+              cursor: "col-resize",
+            }}
             onMouseDown={handleExplorerMouseDown}
           />
 
@@ -582,7 +650,11 @@ const Project = () => {
       {/* Bottom Status Bar */}
       <div
         className="flex items-center justify-between px-4 py-1 text-xs"
-        style={{ backgroundColor: isDark ? "#1A1C25" : undefined, borderTop: "none", color: isDark ? "#888" : undefined }}
+        style={{
+          backgroundColor: isDark ? "#1A1C25" : undefined,
+          borderTop: "none",
+          color: isDark ? "#888" : undefined,
+        }}
       >
         <div className="flex items-center space-x-4">
           <span className="flex items-center space-x-1">
