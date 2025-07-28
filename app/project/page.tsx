@@ -613,7 +613,7 @@ const Project = () => {
     >
       {/* Top Header */}
       <header
-        className="flex items-center justify-between px-4 py-2"
+        className="flex items-center justify-between px-4 py-2 z-30"
         style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
       >
         <div className="flex items-center space-x-4">
