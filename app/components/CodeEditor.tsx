@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/app/components/ui/button";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import Editor from "@monaco-editor/react";
@@ -290,12 +290,15 @@ const CodeEditor = ({
         };
 
         setOpenTabs(prev => [...prev, newTab]);
-        setActiveTabId(tabId);
+        // Use setTimeout to ensure state is updated before setting activeTabId
+        setTimeout(() => {
+          setActiveTabId(tabId);
+        }, 0);
       } else {
         setActiveTabId(tabId);
       }
     }
-  }, [selectedFile]);
+  }, [selectedFile, openTabs]);
 
   // Close a tab
   const closeTab = (tabId: string) => {
@@ -328,13 +331,17 @@ const CodeEditor = ({
   };
 
   // Save current tab
-  const saveCurrentTab = () => {
-    if (activeTabId) {
-      const activeTab = openTabs.find(tab => tab.id === activeTabId);
-      if (activeTab && selectedFile?.path) {
+  const saveCurrentTab = useCallback(() => {    
+    // Use selectedFile as the primary source of truth
+    if (selectedFile && selectedFile.type === "file") {
+      const tabId = selectedFile.name;
+      const activeTab = openTabs.find(tab => tab.id === tabId);
+
+      
+      if (activeTab && selectedFile.path) {
         setOpenTabs(prev =>
           prev.map(tab => {
-            if (tab.id === activeTabId) {
+            if (tab.id === tabId) {
               return {
                 ...tab,
                 isDirty: false,
@@ -345,14 +352,15 @@ const CodeEditor = ({
           })
         );
         onSaveFile(selectedFile.path, activeTab.content);
-      }
-    }
-  };
+      } 
+    } 
+  }, [openTabs, selectedFile, onSaveFile]);
 
   // Copy current tab content
   const copyCurrentTabContent = () => {
-    if (activeTabId) {
-      const activeTab = openTabs.find(tab => tab.id === activeTabId);
+    if (selectedFile && selectedFile.type === "file") {
+      const tabId = selectedFile.name;
+      const activeTab = openTabs.find(tab => tab.id === tabId);
       if (activeTab) {
         navigator.clipboard.writeText(activeTab.content);
       }
@@ -361,15 +369,16 @@ const CodeEditor = ({
 
   // Format current tab
   const formatCurrentTab = async () => {
-    if (activeTabId && editorRef.current) {
-      const activeTab = openTabs.find(tab => tab.id === activeTabId);
+    if (selectedFile && selectedFile.type === "file" && editorRef.current) {
+      const tabId = selectedFile.name;
+      const activeTab = openTabs.find(tab => tab.id === tabId);
       if (activeTab) {
         try {
           const formattedCode = await formatCode(
             activeTab.content,
             activeTab.language
           );
-          updateTabContent(activeTabId, formattedCode);
+          updateTabContent(tabId, formattedCode);
 
           // Update editor content
           editorRef.current.setValue(formattedCode);
@@ -382,8 +391,9 @@ const CodeEditor = ({
 
   // Handle editor change
   const handleEditorChange = (value: string | undefined) => {
-    if (activeTabId && value !== undefined) {
-      updateTabContent(activeTabId, value);
+    if (selectedFile && selectedFile.type === "file" && value !== undefined) {
+      const tabId = selectedFile.name;
+      updateTabContent(tabId, value);
     }
   };
 
@@ -425,10 +435,12 @@ const CodeEditor = ({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeTabId, openTabs]);
+  }, [saveCurrentTab]);
 
-  // Get current active tab
-  const activeTab = openTabs.find(tab => tab.id === activeTabId);
+  // Get current active tab - use selectedFile as primary source of truth
+  const activeTab = selectedFile && selectedFile.type === "file" 
+    ? openTabs.find(tab => tab.id === selectedFile.name)
+    : openTabs.find(tab => tab.id === activeTabId);
 
   if (isOutputView) {
     return (
@@ -510,7 +522,7 @@ const CodeEditor = ({
             variant="ghost"
             size="sm"
             onClick={formatCurrentTab}
-            disabled={!activeTab}
+            disabled={!selectedFile || selectedFile.type !== "file"}
             title="Format Code (Ctrl+Shift+F)"
           >
             <Zap className="h-4 w-4" />
@@ -519,7 +531,7 @@ const CodeEditor = ({
             variant="ghost"
             size="sm"
             onClick={saveCurrentTab}
-            disabled={!activeTab?.isDirty}
+            disabled={!selectedFile || selectedFile.type !== "file" || !activeTab?.isDirty}
             title="Save (Ctrl+S)"
           >
             <Save className="h-4 w-4" />
@@ -528,7 +540,7 @@ const CodeEditor = ({
             variant="ghost"
             size="sm"
             onClick={copyCurrentTabContent}
-            disabled={!activeTab}
+            disabled={!selectedFile || selectedFile.type !== "file"}
             title="Copy Code (Ctrl+C)"
           >
             <Copy className="h-4 w-4" />
@@ -541,7 +553,7 @@ const CodeEditor = ({
 
       {/* Editor Content */}
       <div className="flex-1">
-        {activeTab ? (
+        {selectedFile && selectedFile.type === "file" && activeTab ? (
           <Editor
             height="100%"
             defaultLanguage={activeTab.language}
