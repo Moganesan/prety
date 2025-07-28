@@ -15,11 +15,10 @@ import { json } from "@codemirror/lang-json";
 import { lineNumbers } from "@codemirror/view";
 import { highlightActiveLineGutter } from "@codemirror/view";
 import prettier from "prettier/standalone";
-import parserBabel from "prettier/parser-babel";
+import parserBabel from "prettier/plugins/babel";
+import prettierPluginEstree from "prettier/plugins/estree";
 import parserHtml from "prettier/parser-html";
 import parserPostcss from "prettier/parser-postcss";
-import parserMarkdown from "prettier/parser-markdown";
-import parserYaml from "prettier/parser-yaml";
 import {
   Code,
   Eye,
@@ -103,11 +102,6 @@ const CodeEditor = ({
         return "html";
       case "css":
         return "css";
-      case "scss":
-      case "sass":
-        return "scss";
-      case "less":
-        return "less";
       case "json":
         return "json";
       default:
@@ -157,70 +151,54 @@ const CodeEditor = ({
     }
   };
 
-  // Get Prettier parser for language
+  // Get Prettier parser for language (web technologies only)
   const getPrettierParser = (language: string) => {
     switch (language) {
       case "javascript":
-      case "typescript":
       case "jsx":
+        return "babel";
+      case "typescript":
       case "tsx":
         return "babel";
       case "html":
         return "html";
       case "css":
-      case "scss":
-      case "less":
         return "css";
       case "json":
         return "json";
-      case "markdown":
-        return "markdown";
-      case "yaml":
-        return "yaml";
-      case "python":
-        return "python";
-      case "java":
-        return "java";
-      case "cpp":
-      case "c":
-        return "cpp";
       default:
         return "babel";
     }
   };
 
-  // Get Prettier plugins
+  // Get Prettier plugins (web technologies only)
   const getPrettierPlugins = (language: string) => {
     const plugins = [];
 
-    if (["javascript", "typescript", "jsx", "tsx"].includes(language)) {
+    if (["javascript", "jsx", "typescript", "tsx"].includes(language)) {
       plugins.push(parserBabel);
+      plugins.push(prettierPluginEstree);
     }
     if (language === "html") {
       plugins.push(parserHtml);
     }
-    if (["css", "scss", "less"].includes(language)) {
+    if (language === "css") {
       plugins.push(parserPostcss);
-    }
-    if (language === "markdown") {
-      plugins.push(parserMarkdown);
-    }
-    if (language === "yaml") {
-      plugins.push(parserYaml);
     }
 
     return plugins;
   };
 
-  // Format code using Prettier
+  // Format code using Prettier (simplified for web technologies)
   const formatCode = async (code: string, language: string) => {
     try {
+      // Only format supported web technologies
+      if (!["javascript", "typescript", "jsx", "tsx", "html", "css", "json"].includes(language)) {
+        return code; // Return original code for unsupported languages
+      }
+
       const parser = getPrettierParser(language);
       const plugins = getPrettierPlugins(language);
-
-      if (plugins.length === 0) {
-        return code; // Return original code if no parser available
-      }
 
       const result = await prettier.format(code, {
         parser,
