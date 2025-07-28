@@ -55,6 +55,8 @@ interface CodeEditorProps {
   isOutputView: boolean;
   onSaveFile: (path: string, content: string) => void;
   onFileSelect?: (file: FileNode | null) => void;
+  // Add new prop for handling file renames
+  onRenameFile?: (oldPath: string, newName: string) => void;
 }
 
 const CodeEditor = ({
@@ -62,6 +64,7 @@ const CodeEditor = ({
   isOutputView,
   onSaveFile,
   onFileSelect,
+  onRenameFile,
 }: CodeEditorProps) => {
   const [openTabs, setOpenTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -343,7 +346,7 @@ const CodeEditor = ({
   // Open a new tab when a file is selected
   useEffect(() => {
     if (selectedFile && selectedFile.type === "file") {
-      const tabId = selectedFile.name;
+      const tabId = selectedFile.path || selectedFile.name; // Use path as unique identifier
       const existingTab = openTabs.find(tab => tab.id === tabId);
 
       if (!existingTab) {
@@ -362,7 +365,6 @@ const CodeEditor = ({
         };
 
         setOpenTabs(prev => [...prev, newTab]);
-        // Use setTimeout to ensure state is updated before setting activeTabId
         setTimeout(() => {
           setActiveTabId(tabId);
         }, 0);
@@ -370,29 +372,48 @@ const CodeEditor = ({
         setActiveTabId(tabId);
       }
     }
-  }, [selectedFile]); // Removed openTabs dependency to prevent infinite loop
+  }, [selectedFile]);
+
+  // Add function to handle file renames in tabs
+  const handleFileRename = (oldPath: string, newName: string) => {
+    console.log(`CodeEditor: Renaming file from ${oldPath} to ${newName}`);
+
+    setOpenTabs(prev =>
+      prev.map(tab => {
+        // Check if this tab corresponds to the renamed file by comparing paths
+        if (tab.id === oldPath) {
+          return {
+            ...tab,
+            id: oldPath.replace(tab.name, newName), // Update the path-based ID
+            name: newName,
+          };
+        }
+        return tab;
+      })
+    );
+
+    // Update active tab if it was the renamed one
+    if (activeTabId === oldPath) {
+      const newPath = oldPath.replace(selectedFile?.name || "", newName);
+      setActiveTabId(newPath);
+    }
+  };
 
   // Handle tab click to update parent component
   const handleTabClick = (tabId: string) => {
     console.log("Tab clicked:", tabId);
-    console.log(
-      "Available tabs:",
-      openTabs.map(t => t.id)
-    );
     setActiveTabId(tabId);
 
-    // Find the file that corresponds to this tab
     const tab = openTabs.find(tab => tab.id === tabId);
     console.log("Found tab:", tab);
 
     if (tab && onFileSelect) {
-      // Create a file node that matches the actual file structure
       const fileNode: FileNode = {
         name: tab.name,
         type: "file",
         content: tab.content,
         language: tab.language,
-        path: tab.name, // Use the tab name as the path identifier
+        path: tab.id, // Use tab.id as the path
       };
       console.log("Calling onFileSelect with:", fileNode);
       onFileSelect(fileNode);
@@ -534,7 +555,9 @@ const CodeEditor = ({
   // Get current active tab - use selectedFile as primary source of truth
   const activeTab =
     selectedFile && selectedFile.type === "file"
-      ? openTabs.find(tab => tab.id === selectedFile.name)
+      ? openTabs.find(
+          tab => tab.id === (selectedFile.path || selectedFile.name)
+        )
       : openTabs.find(tab => tab.id === activeTabId);
 
   if (isOutputView) {

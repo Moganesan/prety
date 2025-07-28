@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/app/components/ui/button";
 import {
   Code,
@@ -290,6 +290,7 @@ const Project = () => {
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
+  const codeEditorRef = useRef<typeof CodeEditor>(null);
 
   // Initialize time on client side to prevent hydration mismatch
   useEffect(() => {
@@ -371,6 +372,11 @@ const Project = () => {
         newName
       );
       setSelectedFilePath(newPath);
+    }
+
+    // Notify CodeEditor about the rename
+    if (codeEditorRef.current && codeEditorRef.current.handleFileRename) {
+      codeEditorRef.current.handleFileRename(oldPath, newName);
     }
   };
 
@@ -638,10 +644,12 @@ const Project = () => {
           {/* Code Editor / Output */}
           <div className="flex-1">
             <CodeEditor
+              ref={codeEditorRef}
               selectedFile={selectedFile}
               isOutputView={isOutputView}
               onSaveFile={handleSaveFile}
               onFileSelect={handleFileSelect}
+              onRenameFile={handleRenameFile}
             />
           </div>
         </div>
