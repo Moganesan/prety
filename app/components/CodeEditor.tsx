@@ -235,6 +235,34 @@ const CodeEditor = ({
         "&": {
           fontSize: "14px",
           fontFamily: "JetBrains Mono, Consolas, 'Courier New', monospace",
+          height: "100%",
+          overflow: "hidden",
+        },
+        ".cm-editor": {
+          height: "100%",
+          overflow: "hidden",
+        },
+        ".cm-scroller": {
+          overflow: "auto !important",
+          height: "100%",
+        },
+        ".cm-content": {
+          paddingBottom: "100vh",
+        },
+        ".cm-scroller::-webkit-scrollbar": {
+          width: "8px",
+          height: "8px",
+        },
+        ".cm-scroller::-webkit-scrollbar-track": {
+          backgroundColor: isDark ? "#1f2937" : "#f1f5f9",
+          borderRadius: "4px",
+        },
+        ".cm-scroller::-webkit-scrollbar-thumb": {
+          backgroundColor: isDark ? "#4b5563" : "#cbd5e1",
+          borderRadius: "4px",
+        },
+        ".cm-scroller::-webkit-scrollbar-thumb:hover": {
+          backgroundColor: isDark ? "#6b7280" : "#94a3b8",
         },
         ".cm-lineNumbers": {
           color: isDark ? "#6b7280" : "#9ca3af",
@@ -499,6 +527,7 @@ const CodeEditor = ({
   return (
     <div
       className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+      style={{ height: "100vh", maxHeight: "100vh" }}
     >
       {/* Tab Bar */}
       <div
@@ -570,9 +599,18 @@ const CodeEditor = ({
       </div>
 
       {/* Editor Content */}
-      <div className="flex-1">
+      <div className="flex-1 relative" style={{ minHeight: 0, height: "calc(100vh - 120px)" }}>
         {selectedFile && selectedFile.type === "file" && activeTab ? (
-          <div ref={editorRef} className="h-full" />
+          <div 
+            ref={editorRef} 
+            className="h-full w-full"
+            style={{
+              height: "100%",
+              width: "100%",
+              minHeight: 0,
+              overflow: "hidden",
+            }}
+          />
         ) : (
           <div
             className={`flex items-center justify-center h-full ${isDark ? "text-gray-400" : "text-gray-600"}`}
