@@ -427,11 +427,13 @@ const Project = () => {
 
   return (
     <div
-      className={`h-screen flex flex-col ${isDark ? "bg-gray-900 text-white" : "bg-white text-black"}`}
+      className={`h-screen flex flex-col ${isDark ? "text-white" : "text-black"}`}
+      style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
     >
       {/* Top Header */}
       <header
-        className={`flex items-center justify-between px-4 py-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+        className="flex items-center justify-between px-4 py-2"
+        style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
       >
         <div className="flex items-center space-x-4">
           <Button
@@ -481,7 +483,8 @@ const Project = () => {
             Output
           </Button>
           <div
-            className={`w-px h-6 mx-2 ${isDark ? "bg-gray-700" : "bg-gray-300"}`}
+            className="w-px h-6 mx-2"
+            style={{ background: isDark ? "#23242d" : "#23242d" }}
           />
           <Button
             variant="ghost"
@@ -524,30 +527,26 @@ const Project = () => {
       <div className="flex-1 flex overflow-hidden">
         {/* Left Sidebar - Chatbot */}
         <div
-          className="border-r border-border"
           style={{
             width: sidebarWidth,
             minWidth: 250,
             maxWidth: 1000,
           }}
         >
-          <Chatbot />
+          <Chatbot isDark={isDark} />
         </div>
 
         {/* Resize Handle */}
         <div
-          className={`w-1 cursor-col-resize hover:bg-blue-500 transition-colors ${
-            isResizing ? "bg-blue-500" : "bg-transparent"
-          }`}
+          className="w-1 cursor-col-resize"
+          style={{ background: isResizing ? "#23242d" : "#23242d", cursor: "col-resize" }}
           onMouseDown={handleMouseDown}
-          style={{ cursor: isResizing ? "col-resize" : "col-resize" }}
         />
 
         {/* Right Side - File Explorer + Editor */}
         <div className="flex-1 flex overflow-hidden">
           {/* File Explorer */}
           <div
-            className={`border-r ${isDark ? "border-gray-700" : "border-gray-200"}`}
             style={{
               width: explorerWidth,
               minWidth: 150,
@@ -563,11 +562,9 @@ const Project = () => {
 
           {/* Explorer Resize Handle */}
           <div
-            className={`w-1 cursor-col-resize hover:bg-blue-500 transition-colors ${
-              isExplorerResizing ? "bg-blue-500" : "bg-transparent"
-            }`}
+            className="w-1 cursor-col-resize"
+            style={{ background: isExplorerResizing ? "#23242d" : "#23242d", cursor: "col-resize" }}
             onMouseDown={handleExplorerMouseDown}
-            style={{ cursor: isExplorerResizing ? "col-resize" : "col-resize" }}
           />
 
           {/* Code Editor / Output */}
@@ -584,7 +581,8 @@ const Project = () => {
 
       {/* Bottom Status Bar */}
       <div
-        className={`flex items-center justify-between px-4 py-1 border-t text-xs ${isDark ? "bg-gray-800 border-gray-700 text-gray-400" : "bg-gray-100 border-gray-200 text-gray-600"}`}
+        className="flex items-center justify-between px-4 py-1 text-xs"
+        style={{ backgroundColor: isDark ? "#1A1C25" : undefined, borderTop: "none", color: isDark ? "#888" : undefined }}
       >
         <div className="flex items-center space-x-4">
           <span className="flex items-center space-x-1">

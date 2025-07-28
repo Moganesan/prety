@@ -13,7 +13,7 @@ interface Message {
   timestamp: Date;
 }
 
-const Chatbot = () => {
+const Chatbot = ({ isDark }: { isDark: boolean }) => {
   const [messages, setMessages] = useState<Message[]>([]);
 
   // Initialize messages on client side to prevent hydration mismatch
@@ -63,8 +63,13 @@ const Chatbot = () => {
   };
 
   return (
-    <div className="h-full flex flex-col bg-background border-r border-border">
-      <div className="p-4 border-b border-border">
+    <div 
+      className="h-full flex flex-col"
+      style={{
+        backgroundColor: isDark ? "#1A1C25" : undefined,
+      }}
+    >
+      <div className="p-4">
         <div className="flex items-center space-x-2">
           <Bot className="h-5 w-5 text-primary" />
           <h2 className="font-semibold text-foreground">AI Assistant</h2>
@@ -116,14 +121,14 @@ const Chatbot = () => {
         </div>
       </ScrollArea>
 
-      <div className="p-4 border-t border-border">
+      <div className="p-4">
         <div className="flex space-x-2">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Ask me to modify your code..."
-            className="flex-1"
+            className="flex-1 border border-[#22252F]"
           />
           <Button onClick={handleSend} size="icon" className="shrink-0">
             <Send className="h-4 w-4" />

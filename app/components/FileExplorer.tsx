@@ -122,7 +122,7 @@ const FileExplorer = ({
           className={`flex items-center space-x-2 py-1 px-2 cursor-pointer text-sm transition-colors ${
             isSelected
               ? isDark
-                ? "bg-blue-600 text-white"
+                ? "bg-[#22252F] text-white"
                 : "bg-blue-100 text-blue-900"
               : isDark
                 ? "text-gray-300 hover:bg-gray-700"
@@ -158,10 +158,14 @@ const FileExplorer = ({
 
   return (
     <div
-      className={`h-full border-r ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+      className={`h-full border-r ${isDark ? "border-gray-700" : "bg-gray-100 border-gray-200"}`}
+      style={{
+        backgroundColor: isDark ? "#1A1C25" : undefined,
+      }}
     >
       <div
-        className={`p-2 border-b ${isDark ? "border-gray-700" : "border-gray-200"}`}
+        className="flex items-center min-h-[40px] px-3 py-2"
+        style={{ backgroundColor: isDark ? "#1A1C25" : undefined }}
       >
         <h3
           className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}

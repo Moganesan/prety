@@ -246,21 +246,25 @@ const CodeEditor = ({
         },
         ".cm-content": {
           paddingBottom: "100vh",
+          backgroundColor: isDark ? "#1A1C25" : "#fff",
+        },
+        ".cm-gutters": {
+          backgroundColor: isDark ? "#1A1C25" : "#fff",
         },
         ".cm-scroller::-webkit-scrollbar": {
           width: "8px",
           height: "8px",
         },
         ".cm-scroller::-webkit-scrollbar-track": {
-          backgroundColor: isDark ? "#1f2937" : "#f1f5f9",
+          backgroundColor: isDark ? "#232532" : "#f1f5f9",
           borderRadius: "4px",
         },
         ".cm-scroller::-webkit-scrollbar-thumb": {
-          backgroundColor: isDark ? "#4b5563" : "#cbd5e1",
+          backgroundColor: isDark ? "#35384a" : "#cbd5e1",
           borderRadius: "4px",
         },
         ".cm-scroller::-webkit-scrollbar-thumb:hover": {
-          backgroundColor: isDark ? "#6b7280" : "#94a3b8",
+          backgroundColor: isDark ? "#44475a" : "#94a3b8",
         },
         ".cm-lineNumbers": {
           color: isDark ? "#6b7280" : "#9ca3af",
@@ -271,16 +275,16 @@ const CodeEditor = ({
           padding: "0 8px 0 8px",
         },
         ".cm-activeLineGutter": {
-          backgroundColor: isDark ? "#374151" : "#f3f4f6",
+          backgroundColor: isDark ? "#232532" : "#f3f4f6",
           color: isDark ? "#d1d5db" : "#374151",
         },
         ".cm-activeLine": {
-          backgroundColor: isDark ? "#1f2937" : "#f9fafb",
+          backgroundColor: isDark ? "#232532" : "#f9fafb",
         },
       }),
       // Syntax highlighting
       languageExtension,
-      // Theme
+      // Theme - use oneDark for syntax highlighting but override background
       isDark ? oneDark : [],
       // Autocompletion
       autocompletion(),
@@ -589,7 +593,10 @@ const CodeEditor = ({
     >
       {/* Tab Bar */}
       <div
-        className={`flex items-center border-b min-h-[40px] ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+        className={`flex items-center border-b min-h-[40px] ${isDark ? "border-gray-700" : "bg-gray-100 border-gray-200"}`}
+        style={{
+          backgroundColor: isDark ? "#1A1C25" : undefined,
+        }}
       >
         <div className="flex items-center flex-1 overflow-x-auto min-w-0">
           {openTabs.map(tab => (
@@ -598,7 +605,7 @@ const CodeEditor = ({
               className={`flex items-center space-x-2 px-3 py-2 text-sm border-r cursor-pointer transition-colors flex-shrink-0 ${
                 activeTabId === tab.id
                   ? isDark
-                    ? "bg-gray-900 text-white border-gray-700"
+                    ? "bg-[#22252F] text-white border-gray-700"
                     : "bg-white text-black border-gray-200"
                   : isDark
                     ? "text-gray-400 hover:bg-gray-700 border-gray-700"
@@ -709,7 +716,10 @@ const CodeEditor = ({
 
       {/* Status Bar */}
       <div
-        className={`flex items-center justify-between px-4 py-1 border-t text-xs ${isDark ? "bg-gray-800 border-gray-700 text-gray-400" : "bg-gray-100 border-gray-200 text-gray-600"}`}
+        className={`flex items-center justify-between px-4 py-1 border-t text-xs ${isDark ? "border-gray-700 text-gray-400" : "bg-gray-100 border-gray-200 text-gray-600"}`}
+        style={{
+          backgroundColor: isDark ? "#1A1C25" : undefined,
+        }}
       >
         <div className="flex items-center space-x-4">
           <span>{activeTab ? `${activeTab.language} React` : "No file"}</span>
