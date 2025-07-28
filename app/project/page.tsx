@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/app/components/ui/button";
 import {
   Code,
@@ -281,7 +281,10 @@ const Project = () => {
   const [isOutputView, setIsOutputView] = useState(false);
   const [fileTree, setFileTree] = useState<FileNode[]>(initialFileTree);
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(320); // Default width: 320px (w-80)
+  const [explorerWidth, setExplorerWidth] = useState(180); // Default width: 220px - fits content better
+  const [isResizing, setIsResizing] = useState(false);
+  const [isExplorerResizing, setIsExplorerResizing] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
 
@@ -343,6 +346,84 @@ const Project = () => {
     const isDarkMode = document.documentElement.classList.contains("dark");
     setIsDark(isDarkMode);
   }, []);
+
+  // Resize handlers for sidebar
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+  };
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!isResizing) return;
+    
+    const newWidth = e.clientX;
+    const minWidth = 250; // Static minimum width
+    const maxWidth = 1000; // Static maximum width
+    
+    if (newWidth >= minWidth && newWidth <= maxWidth) {
+      // Reduce speed by using a smaller increment
+      const currentWidth = sidebarWidth;
+      const diff = newWidth - currentWidth;
+      const speedFactor = 0.2; // Much slower resizing
+      
+      setSidebarWidth(currentWidth + (diff * speedFactor));
+    }
+  }, [isResizing, sidebarWidth]);
+
+  // Resize handlers for explorer
+  const handleExplorerMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    console.log("Explorer resize handle clicked");
+    setIsExplorerResizing(true);
+  };
+
+  const handleExplorerMouseMove = useCallback((e: MouseEvent) => {
+    if (!isExplorerResizing) return;
+    
+    console.log("Explorer resize moving, clientX:", e.clientX, "sidebarWidth:", sidebarWidth);
+    
+    // Calculate width directly from mouse position
+    const newWidth = e.clientX - sidebarWidth;
+    const minWidth = 150; // Reduced minimum width for explorer
+    const maxWidth = 250; // Further reduced maximum width for explorer
+    
+    console.log("Calculated newWidth:", newWidth, "minWidth:", minWidth, "maxWidth:", maxWidth);
+    
+    if (newWidth >= minWidth && newWidth <= maxWidth) {
+      // Set width directly without speed factor for more responsive resizing
+      console.log("Setting explorer width to:", newWidth);
+      setExplorerWidth(newWidth);
+    }
+  }, [isExplorerResizing, sidebarWidth]);
+
+  const handleMouseUp = useCallback(() => {
+    setIsResizing(false);
+    setIsExplorerResizing(false);
+  }, []);
+
+  useEffect(() => {
+    if (isResizing) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      
+      return () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [isResizing, handleMouseMove, handleMouseUp]);
+
+  useEffect(() => {
+    if (isExplorerResizing) {
+      document.addEventListener('mousemove', handleExplorerMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      
+      return () => {
+        document.removeEventListener('mousemove', handleExplorerMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [isExplorerResizing, handleExplorerMouseMove, handleMouseUp]);
 
   return (
     <div
@@ -443,30 +524,35 @@ const Project = () => {
       <div className="flex-1 flex overflow-hidden">
         {/* Left Sidebar - Chatbot */}
         <div
-          className={`${
-            sidebarCollapsed ? "w-0" : "w-80"
-          } transition-all duration-300 border-r border-border`}
+          className="border-r border-border"
+          style={{
+            width: sidebarWidth,
+            minWidth: 250,
+            maxWidth: 1000,
+          }}
         >
-          {!sidebarCollapsed && <Chatbot />}
+          <Chatbot />
         </div>
 
-        {/* Toggle Sidebar Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`absolute left-80 top-1/2 transform -translate-y-1/2 z-10 border shadow-sm ${
-            isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+        {/* Resize Handle */}
+        <div
+          className={`w-1 cursor-col-resize hover:bg-blue-500 transition-colors ${
+            isResizing ? "bg-blue-500" : "bg-transparent"
           }`}
-          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-        >
-          <Menu className="h-4 w-4" />
-        </Button>
+          onMouseDown={handleMouseDown}
+          style={{ cursor: isResizing ? "col-resize" : "col-resize" }}
+        />
 
         {/* Right Side - File Explorer + Editor */}
         <div className="flex-1 flex overflow-hidden">
           {/* File Explorer */}
           <div
-            className={`w-64 border-r ${isDark ? "border-gray-700" : "border-gray-200"}`}
+            className={`border-r ${isDark ? "border-gray-700" : "border-gray-200"}`}
+            style={{
+              width: explorerWidth,
+              minWidth: 150,
+              maxWidth: 250,
+            }}
           >
             <FileExplorer
               onFileSelect={handleFileSelect}
@@ -474,6 +560,15 @@ const Project = () => {
               fileTree={fileTree}
             />
           </div>
+
+          {/* Explorer Resize Handle */}
+          <div
+            className={`w-1 cursor-col-resize hover:bg-blue-500 transition-colors ${
+              isExplorerResizing ? "bg-blue-500" : "bg-transparent"
+            }`}
+            onMouseDown={handleExplorerMouseDown}
+            style={{ cursor: isExplorerResizing ? "col-resize" : "col-resize" }}
+          />
 
           {/* Code Editor / Output */}
           <div className="flex-1">
