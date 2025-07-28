@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/app/components/ui/button";
 import { EditorView } from "@codemirror/view";
@@ -30,6 +30,7 @@ import {
   FileText,
   Zap,
 } from "lucide-react";
+import { getFileIcon } from "@/app/lib/fileIcons";
 
 interface FileNode {
   name: string;
@@ -75,16 +76,16 @@ const CodeEditor = ({
     const checkDarkMode = () => {
       setIsDark(document.documentElement.classList.contains("dark"));
     };
-    
+
     checkDarkMode();
-    
+
     // Listen for theme changes
     const observer = new MutationObserver(checkDarkMode);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
     });
-    
+
     return () => observer.disconnect();
   }, []);
 
@@ -114,10 +115,10 @@ const CodeEditor = ({
     switch (language) {
       case "javascript":
       case "jsx":
-        return javascript({jsx:true});
+        return javascript({ jsx: true });
       case "typescript":
       case "tsx":
-        return javascript({jsx:true, typescript:true}); // Use JavaScript for TypeScript
+        return javascript({ jsx: true, typescript: true }); // Use JavaScript for TypeScript
       case "html":
         return html();
       case "css":
@@ -128,26 +129,6 @@ const CodeEditor = ({
         return json();
       default:
         return []; // No syntax highlighting for other languages
-    }
-  };
-
-  // Get language color for tab icons (web technologies only)
-  const getLanguageColor = (language: string) => {
-    switch (language) {
-      case "typescript":
-        return "text-blue-500";
-      case "javascript":
-        return "text-yellow-500";
-      case "html":
-        return "text-orange-500";
-      case "css":
-      case "scss":
-      case "less":
-        return "text-purple-500";
-      case "json":
-        return "text-green-500";
-      default:
-        return "text-gray-500";
     }
   };
 
@@ -193,7 +174,17 @@ const CodeEditor = ({
   const formatCode = async (code: string, language: string) => {
     try {
       // Only format supported web technologies
-      if (!["javascript", "typescript", "jsx", "tsx", "html", "css", "json"].includes(language)) {
+      if (
+        ![
+          "javascript",
+          "typescript",
+          "jsx",
+          "tsx",
+          "html",
+          "css",
+          "json",
+        ].includes(language)
+      ) {
         return code; // Return original code for unsupported languages
       }
 
@@ -218,12 +209,10 @@ const CodeEditor = ({
     }
   };
 
-
-
   // Create basic setup for CodeMirror with line numbers and syntax highlighting
   const createBasicSetup = (language: string) => {
     const languageExtension = getLanguageExtension(language);
-    
+
     return [
       // Line numbers
       lineNumbers(),
@@ -310,7 +299,7 @@ const CodeEditor = ({
         },
       ]),
       // Content change listener
-      EditorView.updateListener.of((update) => {
+      EditorView.updateListener.of(update => {
         if (update.docChanged) {
           const newContent = update.state.doc.toString();
           if (activeTabId) {
@@ -386,13 +375,16 @@ const CodeEditor = ({
   // Handle tab click to update parent component
   const handleTabClick = (tabId: string) => {
     console.log("Tab clicked:", tabId);
-    console.log("Available tabs:", openTabs.map(t => t.id));
+    console.log(
+      "Available tabs:",
+      openTabs.map(t => t.id)
+    );
     setActiveTabId(tabId);
-    
+
     // Find the file that corresponds to this tab
     const tab = openTabs.find(tab => tab.id === tabId);
     console.log("Found tab:", tab);
-    
+
     if (tab && onFileSelect) {
       // Create a file node that matches the actual file structure
       const fileNode: FileNode = {
@@ -419,15 +411,14 @@ const CodeEditor = ({
 
   // Close a tab
   const closeTab = (tabId: string) => {
-    
     const newTabs = openTabs.filter(tab => tab.id !== tabId);
-    
+
     setOpenTabs(newTabs);
 
     if (activeTabId === tabId) {
       if (newTabs.length > 0) {
         setActiveTabId(newTabs[0].id);
-        
+
         // Update parent component with the new active tab
         if (onFileSelect) {
           const newActiveTab = newTabs[0];
@@ -443,13 +434,13 @@ const CodeEditor = ({
         }
       } else {
         setActiveTabId(null);
-        
+
         // Destroy editor when all tabs are closed
         if (editorViewRef.current) {
           editorViewRef.current.destroy();
           editorViewRef.current = null;
         }
-        
+
         // Update parent component to clear selectedFile when all tabs are closed
         if (onFileSelect) {
           console.log("Clearing selectedFile - no tabs left");
@@ -541,9 +532,10 @@ const CodeEditor = ({
   };
 
   // Get current active tab - use selectedFile as primary source of truth
-  const activeTab = selectedFile && selectedFile.type === "file" 
-    ? openTabs.find(tab => tab.id === selectedFile.name)
-    : openTabs.find(tab => tab.id === activeTabId);
+  const activeTab =
+    selectedFile && selectedFile.type === "file"
+      ? openTabs.find(tab => tab.id === selectedFile.name)
+      : openTabs.find(tab => tab.id === activeTabId);
 
   if (isOutputView) {
     return (
@@ -584,8 +576,8 @@ const CodeEditor = ({
   return (
     <div
       className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
-      style={{ 
-        height: "100%", 
+      style={{
+        height: "100%",
         width: "100%",
         display: "flex",
         flexDirection: "column",
@@ -611,17 +603,27 @@ const CodeEditor = ({
                     ? "text-gray-400 hover:bg-gray-700"
                     : "text-gray-600 hover:bg-gray-200"
               }`}
-              onClick={(e) => {
+              onClick={e => {
                 // Only handle tab click if the click target is not the close button
-                if (!(e.target as HTMLElement).closest('svg')) {
+                if (!(e.target as HTMLElement).closest("svg")) {
                   handleTabClick(tab.id);
                 }
               }}
             >
               {activeTabId === tab.id && (
-                <div style={{ position: 'absolute', width: '100%', top: 0, left: 0, right: 0, height: 2, background: '#7C3AED' }} />
+                <div
+                  style={{
+                    position: "absolute",
+                    width: "100%",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 2,
+                    background: "#7C3AED",
+                  }}
+                />
               )}
-              <Code className={`h-3 w-3 ${getLanguageColor(tab.language)}`} />
+              {getFileIcon(tab.name)}
               <span className="truncate max-w-[120px]">{tab.name}</span>
               {tab.isDirty && (
                 <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
@@ -656,7 +658,11 @@ const CodeEditor = ({
             variant="ghost"
             size="sm"
             onClick={saveCurrentTab}
-            disabled={!selectedFile || selectedFile.type !== "file" || !activeTab?.isDirty}
+            disabled={
+              !selectedFile ||
+              selectedFile.type !== "file" ||
+              !activeTab?.isDirty
+            }
             title="Save (Ctrl+S)"
           >
             <Save className="h-4 w-4" />
@@ -677,10 +683,13 @@ const CodeEditor = ({
       </div>
 
       {/* Editor Content */}
-      <div className="flex-1 relative" style={{ minHeight: 0, height: "calc(100vh - 120px)" }}>
+      <div
+        className="flex-1 relative"
+        style={{ minHeight: 0, height: "calc(100vh - 120px)" }}
+      >
         {selectedFile && selectedFile.type === "file" && activeTab ? (
-          <div 
-            ref={editorRef} 
+          <div
+            ref={editorRef}
             className="h-full w-full"
             style={{
               height: "100%",
