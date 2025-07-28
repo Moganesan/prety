@@ -301,7 +301,13 @@ const Project = () => {
     ? findFileNode(fileTree, selectedFilePath)
     : null;
 
-  const handleFileSelect = (file: FileNode) => {    
+  const handleFileSelect = (file: FileNode | null) => {    
+    if (!file) {
+      // Clear selected file when null is passed (all tabs closed)
+      setSelectedFilePath(null);
+      return;
+    }
+    
     // First try to find the fileby name in the file tree
     const foundFile = findFileNodeByName(fileTree, file.name);
 

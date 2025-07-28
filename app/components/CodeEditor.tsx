@@ -53,7 +53,7 @@ interface CodeEditorProps {
   selectedFile: FileNode | null;
   isOutputView: boolean;
   onSaveFile: (path: string, content: string) => void;
-  onFileSelect?: (file: FileNode) => void;
+  onFileSelect?: (file: FileNode | null) => void;
 }
 
 const CodeEditor = ({
@@ -377,11 +377,12 @@ const CodeEditor = ({
         setActiveTabId(tabId);
       }
     }
-  }, [selectedFile, openTabs]);
+  }, [selectedFile]); // Removed openTabs dependency to prevent infinite loop
 
   // Handle tab click to update parent component
   const handleTabClick = (tabId: string) => {
     console.log("Tab clicked:", tabId);
+    console.log("Available tabs:", openTabs.map(t => t.id));
     setActiveTabId(tabId);
     
     // Find the file that corresponds to this tab
@@ -406,19 +407,50 @@ const CodeEditor = ({
   useEffect(() => {
     if (activeTab && editorRef.current) {
       createEditor(activeTab.content, activeTab.language);
+    } else if (!activeTab && editorViewRef.current) {
+      editorViewRef.current.destroy();
+      editorViewRef.current = null;
     }
   }, [activeTabId, isDark]);
 
   // Close a tab
   const closeTab = (tabId: string) => {
+    
     const newTabs = openTabs.filter(tab => tab.id !== tabId);
+    
     setOpenTabs(newTabs);
 
     if (activeTabId === tabId) {
       if (newTabs.length > 0) {
         setActiveTabId(newTabs[0].id);
+        
+        // Update parent component with the new active tab
+        if (onFileSelect) {
+          const newActiveTab = newTabs[0];
+          const fileNode: FileNode = {
+            name: newActiveTab.name,
+            type: "file",
+            content: newActiveTab.content,
+            language: newActiveTab.language,
+            path: newActiveTab.name,
+          };
+          console.log("Updating parent with new active tab:", fileNode);
+          onFileSelect(fileNode);
+        }
       } else {
         setActiveTabId(null);
+        
+        // Destroy editor when all tabs are closed
+        if (editorViewRef.current) {
+          editorViewRef.current.destroy();
+          editorViewRef.current = null;
+        }
+        
+        // Update parent component to clear selectedFile when all tabs are closed
+        if (onFileSelect) {
+          console.log("Clearing selectedFile - no tabs left");
+          onFileSelect(null); // Clear the selected file
+        }
       }
     }
   };
@@ -559,11 +591,11 @@ const CodeEditor = ({
       <div
         className={`flex items-center border-b min-h-[40px] ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
       >
-        <div className="flex items-center flex-1 overflow-x-auto">
+        <div className="flex items-center flex-1 overflow-x-auto min-w-0">
           {openTabs.map(tab => (
             <div
               key={tab.id}
-              className={`flex items-center space-x-2 px-3 py-2 text-sm border-r cursor-pointer transition-colors ${
+              className={`flex items-center space-x-2 px-3 py-2 text-sm border-r cursor-pointer transition-colors flex-shrink-0 ${
                 activeTabId === tab.id
                   ? isDark
                     ? "bg-gray-900 text-white border-gray-700"
@@ -572,7 +604,12 @@ const CodeEditor = ({
                     ? "text-gray-400 hover:bg-gray-700 border-gray-700"
                     : "text-gray-600 hover:bg-gray-200 border-gray-200"
               }`}
-              onClick={() => handleTabClick(tab.id)}
+              onClick={(e) => {
+                // Only handle tab click if the click target is not the close button
+                if (!(e.target as HTMLElement).closest('svg')) {
+                  handleTabClick(tab.id);
+                }
+              }}
             >
               <Code className={`h-3 w-3 ${getLanguageColor(tab.language)}`} />
               <span className="truncate max-w-[120px]">{tab.name}</span>
@@ -580,10 +617,15 @@ const CodeEditor = ({
                 <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
               )}
               <X
-                className="h-3 w-3 hover:text-foreground opacity-60 hover:opacity-100"
+                className="h-3 w-3 hover:text-foreground opacity-60 hover:opacity-100 cursor-pointer"
                 onClick={e => {
+                  e.preventDefault();
                   e.stopPropagation();
+                  console.log("Close button clicked for tab:", tab.id);
                   closeTab(tab.id);
+                }}
+                onMouseDown={e => {
+                  e.stopPropagation();
                 }}
               />
             </div>
