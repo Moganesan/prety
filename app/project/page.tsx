@@ -283,6 +283,19 @@ const Project = () => {
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isDark, setIsDark] = useState(true);
+  const [currentTime, setCurrentTime] = useState("00:00:00");
+
+  // Initialize time on client side to prevent hydration mismatch
+  useEffect(() => {
+    const updateTime = () => {
+      setCurrentTime(new Date().toLocaleTimeString());
+    };
+    
+    updateTime(); // Set initial time
+    const interval = setInterval(updateTime, 1000); // Update every second
+    
+    return () => clearInterval(interval);
+  }, []);
 
   const selectedFile = selectedFilePath
     ? findFileNode(fileTree, selectedFilePath)
@@ -481,7 +494,7 @@ const Project = () => {
         </div>
         <div className="flex items-center space-x-4">
           <span>Ready</span>
-          <span>{new Date().toLocaleTimeString()}</span>
+          <span>{currentTime}</span>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+"use client"
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/app/components/ui/button";
 import { EditorView } from "@codemirror/view";
@@ -68,8 +69,25 @@ const CodeEditor = ({
   const editorRef = useRef<HTMLDivElement>(null);
   const editorViewRef = useRef<EditorView | null>(null);
 
+  const [isDark, setIsDark] = useState(false);
+
   // Check if dark mode is active
-  const isDark = document.documentElement.classList.contains("dark");
+  useEffect(() => {
+    const checkDarkMode = () => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    };
+    
+    checkDarkMode();
+    
+    // Listen for theme changes
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    
+    return () => observer.disconnect();
+  }, []);
 
   // Get language from file extension (web technologies only)
   const getLanguageFromFileName = (fileName: string): string => {

@@ -1,4 +1,5 @@
-import { useState } from "react";
+"use client";
+import { useState, useEffect } from "react";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
@@ -13,15 +14,20 @@ interface Message {
 }
 
 const Chatbot = () => {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      content:
-        "Hi! I'm your AI coding assistant. I can help you modify your vibecoding platform. What would you like to work on today?",
-      sender: "bot",
-      timestamp: new Date(),
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
+
+  // Initialize messages on client side to prevent hydration mismatch
+  useEffect(() => {
+    setMessages([
+      {
+        id: "1",
+        content:
+          "Hi! I'm your AI coding assistant. I can help you modify your vibecoding platform. What would you like to work on today?",
+        sender: "bot",
+        timestamp: new Date(),
+      },
+    ]);
+  }, []);
   const [input, setInput] = useState("");
 
   const handleSend = () => {

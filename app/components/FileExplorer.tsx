@@ -1,4 +1,5 @@
-import { useState } from "react";
+"use client"
+import { useState, useEffect } from "react";
 import { Button } from "@/app/components/ui/button";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import {
@@ -35,9 +36,25 @@ const FileExplorer = ({
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
     new Set(["src"])
   );
+  const [isDark, setIsDark] = useState(false);
 
   // Check if dark mode is active
-  const isDark = document?.documentElement?.classList?.contains("dark");
+  useEffect(() => {
+    const checkDarkMode = () => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    };
+    
+    checkDarkMode();
+    
+    // Listen for theme changes
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    
+    return () => observer.disconnect();
+  }, []);
 
   const toggleFolder = (folderPath: string) => {
     const newExpanded = new Set(expandedFolders);
