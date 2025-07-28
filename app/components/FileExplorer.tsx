@@ -1,17 +1,9 @@
 "use client"
 import { useState, useEffect } from "react";
-import { Button } from "@/app/components/ui/button";
+import React from "react";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
-import {
-  FileText,
-  Folder,
-  FolderOpen,
-  ChevronRight,
-  ChevronDown,
-  Code,
-  Image,
-  Settings,
-} from "lucide-react";
+import { Folder, FolderOpen, ChevronRight, ChevronDown } from "lucide-react";
+import { getFileIcon } from "@/app/lib/fileIcons";
 
 interface FileNode {
   name: string;
@@ -66,50 +58,11 @@ const FileExplorer = ({
     setExpandedFolders(newExpanded);
   };
 
-  const getFileIcon = (file: FileNode) => {
-    if (file.type === "folder") {
-      return expandedFolders.has(file.path || file.name) ? (
-        <FolderOpen className="h-4 w-4 text-blue-400" />
-      ) : (
-        <Folder className="h-4 w-4 text-blue-400" />
-      );
-    }
-
-    if (file.name.endsWith(".tsx") || file.name.endsWith(".ts")) {
-      return <Code className="h-4 w-4 text-blue-400" />;
-    }
-    if (file.name.endsWith(".jsx") || file.name.endsWith(".js")) {
-      return <Code className="h-4 w-4 text-yellow-400" />;
-    }
-    if (file.name.endsWith(".json")) {
-      return <Settings className="h-4 w-4 text-yellow-400" />;
-    }
-    if (file.name.endsWith(".md") || file.name.endsWith(".markdown")) {
-      return <FileText className="h-4 w-4 text-gray-400" />;
-    }
-    if (file.name.endsWith(".html")) {
-      return <Code className="h-4 w-4 text-orange-400" />;
-    }
-    if (
-      file.name.endsWith(".css") ||
-      file.name.endsWith(".scss") ||
-      file.name.endsWith(".less")
-    ) {
-      return <Code className="h-4 w-4 text-purple-400" />;
-    }
-
-    if (
-      file.name.includes("favicon") ||
-      file.name.endsWith(".png") ||
-      file.name.endsWith(".jpg") ||
-      file.name.endsWith(".jpeg") ||
-      file.name.endsWith(".gif") ||
-      file.name.endsWith(".svg")
-    ) {
-      return <Image className="h-4 w-4 text-green-400" />;
-    }
-
-    return <FileText className="h-4 w-4 text-gray-400" />;
+  // Ensure all file and folder icons use h-4 w-4 for 16px size
+  const getFolderIcon = (file: FileNode) => {
+    return expandedFolders.has(file.path || file.name)
+      ? <FolderOpen className="h-4 w-4" style={{ color: "#BFC4CA" }} />
+      : <Folder className="h-4 w-4" style={{ color: "#BFC4CA" }} />;
   };
 
   const renderFileNode = (node: FileNode, depth: number = 0) => {
@@ -119,7 +72,7 @@ const FileExplorer = ({
     return (
       <div key={node.path || node.name}>
         <div
-          className={`flex items-center space-x-2 py-1 px-2 cursor-pointer text-sm transition-colors ${
+          className={`flex items-center space-x-2 py-1 px-1 cursor-pointer text-md rounded-md transition-colors ${
             isSelected
               ? isDark
                 ? "bg-[#22252F] text-white"
@@ -137,13 +90,16 @@ const FileExplorer = ({
             }
           }}
         >
-          {node.type === "folder" &&
-            (isExpanded ? (
-              <ChevronDown className="h-3 w-3" />
-            ) : (
-              <ChevronRight className="h-3 w-3" />
-            ))}
-          {getFileIcon(node)}
+          {node.type === "folder"
+            ? (
+                isExpanded
+                  ? <ChevronDown className="h-3 w-3" />
+                  : <ChevronRight className="h-3 w-3" />
+              )
+            : null}
+          {node.type === "folder"
+            ? getFolderIcon(node)
+            : getFileIcon(node.name)}
           <span className="truncate">{node.name}</span>
         </div>
 

@@ -231,7 +231,7 @@ const CodeEditor = ({
       EditorView.lineWrapping,
       EditorView.theme({
         "&": {
-          fontSize: "14px",
+          fontSize: "15px",
           fontFamily: "JetBrains Mono, Consolas, 'Courier New', monospace",
           height: "100%",
           overflow: "hidden",
@@ -593,7 +593,7 @@ const CodeEditor = ({
     >
       {/* Tab Bar */}
       <div
-        className={`flex items-center border-b min-h-[40px] ${isDark ? "border-gray-700" : "bg-gray-100 border-gray-200"}`}
+        className={`flex items-center ${isDark ? "border-gray-700" : "bg-gray-100 border-gray-200"}`}
         style={{
           backgroundColor: isDark ? "#1A1C25" : undefined,
         }}
@@ -602,14 +602,14 @@ const CodeEditor = ({
           {openTabs.map(tab => (
             <div
               key={tab.id}
-              className={`flex items-center space-x-2 px-3 py-2 text-sm border-r cursor-pointer transition-colors flex-shrink-0 ${
+              className={`group flex items-center px-5 py-3 space-x-2 text-sm cursor-pointer transition-colors flex-shrink-0 ${
                 activeTabId === tab.id
                   ? isDark
-                    ? "bg-[#22252F] text-white border-gray-700"
-                    : "bg-white text-black border-gray-200"
+                    ? "bg-[#22252F] text-white relative"
+                    : "bg-white text-black relative"
                   : isDark
-                    ? "text-gray-400 hover:bg-gray-700 border-gray-700"
-                    : "text-gray-600 hover:bg-gray-200 border-gray-200"
+                    ? "text-gray-400 hover:bg-gray-700"
+                    : "text-gray-600 hover:bg-gray-200"
               }`}
               onClick={(e) => {
                 // Only handle tab click if the click target is not the close button
@@ -618,13 +618,16 @@ const CodeEditor = ({
                 }
               }}
             >
+              {activeTabId === tab.id && (
+                <div style={{ position: 'absolute', width: '100%', top: 0, left: 0, right: 0, height: 2, background: '#7C3AED' }} />
+              )}
               <Code className={`h-3 w-3 ${getLanguageColor(tab.language)}`} />
               <span className="truncate max-w-[120px]">{tab.name}</span>
               {tab.isDirty && (
                 <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
               )}
               <X
-                className="h-3 w-3 hover:text-foreground opacity-60 hover:opacity-100 cursor-pointer"
+                className="h-3 w-3 hover:text-foreground opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity"
                 onClick={e => {
                   e.preventDefault();
                   e.stopPropagation();
