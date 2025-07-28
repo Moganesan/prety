@@ -57,6 +57,10 @@ interface CodeEditorProps {
   onFileSelect?: (file: FileNode | null) => void;
   // Add new prop for handling file renames
   onRenameFile?: (oldPath: string, newName: string) => void;
+  // Add new prop for handling file deletions
+  onFileDeleted?: (path: string) => void;
+  // Add prop for tracking deleted files
+  deletedFiles?: Set<string>;
 }
 
 const CodeEditor = ({
@@ -65,6 +69,8 @@ const CodeEditor = ({
   onSaveFile,
   onFileSelect,
   onRenameFile,
+  onFileDeleted,
+  deletedFiles,
 }: CodeEditorProps) => {
   const [openTabs, setOpenTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -399,6 +405,68 @@ const CodeEditor = ({
     }
   };
 
+  // Add function to handle file deletion in tabs
+  const handleFileDeleted = (path: string) => {
+    console.log(`CodeEditor: Deleting file ${path}`);
+
+    // Remove the tab for the deleted file
+    const newTabs = openTabs.filter(tab => tab.id !== path);
+    setOpenTabs(newTabs);
+
+    // If the deleted file was the active tab, switch to another tab
+    if (activeTabId === path) {
+      if (newTabs.length > 0) {
+        setActiveTabId(newTabs[0].id);
+
+        // Update parent component with the new active tab
+        if (onFileSelect) {
+          const newActiveTab = newTabs[0];
+          const fileNode: FileNode = {
+            name: newActiveTab.name,
+            type: "file",
+            content: newActiveTab.content,
+            language: newActiveTab.language,
+            path: newActiveTab.id,
+          };
+          console.log("Updating parent with new active tab after deletion:", fileNode);
+          onFileSelect(fileNode);
+        }
+      } else {
+        setActiveTabId(null);
+
+        // Destroy editor when all tabs are closed
+        if (editorViewRef.current) {
+          editorViewRef.current.destroy();
+          editorViewRef.current = null;
+        }
+
+        // Update parent component to clear selectedFile when all tabs are closed
+        if (onFileSelect) {
+          console.log("Clearing selectedFile - no tabs left after deletion");
+          onFileSelect(null); // Clear the selected file
+        }
+      }
+    }
+  };
+
+  // Listen for file deletions from parent component
+  useEffect(() => {
+    if (deletedFiles && deletedFiles.size > 0) {
+      // Handle each deleted file
+      deletedFiles.forEach(path => {
+        handleFileDeleted(path);
+      });
+    }
+  }, [deletedFiles]);
+
+  // Handle file deletion when selectedFile becomes null (file was deleted)
+  useEffect(() => {
+    if (!selectedFile && activeTabId) {
+      // If selectedFile is null but we have an active tab, the file was deleted
+      handleFileDeleted(activeTabId);
+    }
+  }, [selectedFile]);
+
   // Handle tab click to update parent component
   const handleTabClick = (tabId: string) => {
     console.log("Tab clicked:", tabId);
@@ -491,7 +559,7 @@ const CodeEditor = ({
   const saveCurrentTab = useCallback(() => {
     // Use selectedFile as the primary source of truth
     if (selectedFile && selectedFile.type === "file") {
-      const tabId = selectedFile.name;
+      const tabId = selectedFile.path || selectedFile.name;
       const activeTab = openTabs.find(tab => tab.id === tabId);
 
       if (activeTab && selectedFile.path) {
@@ -515,7 +583,7 @@ const CodeEditor = ({
   // Copy current tab content
   const copyCurrentTabContent = () => {
     if (selectedFile && selectedFile.type === "file") {
-      const tabId = selectedFile.name;
+      const tabId = selectedFile.path || selectedFile.name;
       const activeTab = openTabs.find(tab => tab.id === tabId);
       if (activeTab) {
         navigator.clipboard.writeText(activeTab.content);
@@ -526,7 +594,7 @@ const CodeEditor = ({
   // Format current tab
   const formatCurrentTab = async () => {
     if (selectedFile && selectedFile.type === "file" && editorViewRef.current) {
-      const tabId = selectedFile.name;
+      const tabId = selectedFile.path || selectedFile.name;
       const activeTab = openTabs.find(tab => tab.id === tabId);
       if (activeTab) {
         try {

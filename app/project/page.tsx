@@ -290,7 +290,9 @@ const Project = () => {
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
-  const codeEditorRef = useRef<typeof CodeEditor>(null);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(["src"]));
+  const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
+
 
   // Initialize time on client side to prevent hydration mismatch
   useEffect(() => {
@@ -303,6 +305,16 @@ const Project = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  // Clear deleted files after processing
+  useEffect(() => {
+    if (deletedFiles.size > 0) {
+      const timer = setTimeout(() => {
+        setDeletedFiles(new Set());
+      }, 100); // Small delay to ensure CodeEditor processes the deletions
+      return () => clearTimeout(timer);
+    }
+  }, [deletedFiles]);
 
   const selectedFile = selectedFilePath
     ? findFileNode(fileTree, selectedFilePath)
@@ -374,10 +386,112 @@ const Project = () => {
       setSelectedFilePath(newPath);
     }
 
-    // Notify CodeEditor about the rename
-    if (codeEditorRef.current && codeEditorRef.current.handleFileRename) {
-      codeEditorRef.current.handleFileRename(oldPath, newName);
-    }
+
+  };
+
+  // Add file handler
+  const handleAddFile = (parentPath: string, fileName: string) => {
+    console.log(`Adding file ${fileName} to ${parentPath}`);
+
+    // Automatically expand the parent folder
+    const newExpandedFolders = new Set(expandedFolders);
+    newExpandedFolders.add(parentPath);
+    setExpandedFolders(newExpandedFolders);
+
+    const addFileToTree = (nodes: FileNode[]): FileNode[] => {
+      return nodes.map(node => {
+        if (node.path === parentPath && node.type === "folder") {
+          const newFilePath = `${parentPath}/${fileName}`;
+          const newFile: FileNode = {
+            name: fileName,
+            type: "file",
+            path: newFilePath,
+            language: "javascript", // Default to JavaScript
+            content: `// ${fileName}\n// Start editing here...`,
+          };
+
+          return {
+            ...node,
+            children: [...(node.children || []), newFile],
+          };
+        }
+
+        // Recursively update children if this is a folder
+        if (node.children) {
+          return {
+            ...node,
+            children: addFileToTree(node.children),
+          };
+        }
+
+        return node;
+      });
+    };
+
+    setFileTree(prevTree => addFileToTree(prevTree));
+  };
+
+  // Add folder handler
+  const handleAddFolder = (parentPath: string, folderName: string) => {
+    console.log(`Adding folder ${folderName} to ${parentPath}`);
+
+    // Automatically expand the parent folder
+    const newExpandedFolders = new Set(expandedFolders);
+    newExpandedFolders.add(parentPath);
+    setExpandedFolders(newExpandedFolders);
+
+    const addFolderToTree = (nodes: FileNode[]): FileNode[] => {
+      return nodes.map(node => {
+        if (node.path === parentPath && node.type === "folder") {
+          const newFolderPath = `${parentPath}/${folderName}`;
+          const newFolder: FileNode = {
+            name: folderName,
+            type: "folder",
+            path: newFolderPath,
+            children: [],
+          };
+
+          return {
+            ...node,
+            children: [...(node.children || []), newFolder],
+          };
+        }
+
+        // Recursively update children if this is a folder
+        if (node.children) {
+          return {
+            ...node,
+            children: addFolderToTree(node.children),
+          };
+        }
+
+        return node;
+      });
+    };
+
+    setFileTree(prevTree => addFolderToTree(prevTree));
+  };
+
+  // Delete file handler
+  const handleDeleteFile = (path: string) => {
+    console.log(`Deleting file/folder: ${path}`);
+
+    const deleteFromTree = (nodes: FileNode[]): FileNode[] => {
+      return nodes.filter(node => {
+        if (node.path === path) {
+          return false; // Remove this node
+        }
+        if (node.children) {
+          node.children = deleteFromTree(node.children);
+        }
+        return true; // Keep this node
+      });
+    };
+
+    setFileTree(prevTree => deleteFromTree(prevTree));
+
+    // Track the deleted file
+    setDeletedFiles(prev => new Set([...prev, path]));
   };
 
   const toggleTheme = () => {
@@ -628,6 +742,11 @@ const Project = () => {
               selectedFile={selectedFile}
               fileTree={fileTree}
               onRenameFile={handleRenameFile}
+              onAddFile={handleAddFile}
+              onAddFolder={handleAddFolder}
+              onDeleteFile={handleDeleteFile}
+              expandedFolders={expandedFolders}
+              onExpandedFoldersChange={setExpandedFolders}
             />
           </div>
 
@@ -644,12 +763,13 @@ const Project = () => {
           {/* Code Editor / Output */}
           <div className="flex-1">
             <CodeEditor
-              ref={codeEditorRef}
               selectedFile={selectedFile}
               isOutputView={isOutputView}
               onSaveFile={handleSaveFile}
               onFileSelect={handleFileSelect}
               onRenameFile={handleRenameFile}
+              onFileDeleted={handleDeleteFile}
+              deletedFiles={deletedFiles}
             />
           </div>
         </div>

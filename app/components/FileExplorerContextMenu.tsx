@@ -1,6 +1,6 @@
 "use client";
 import * as ContextMenu from "@radix-ui/react-context-menu";
-import { Copy, Download, File, Folder, Pencil, Trash2 } from "lucide-react";
+import { Copy, Download, File, Folder, Pencil, Trash2, Plus } from "lucide-react";
 
 export function FileExplorerContextMenu({
   children,
@@ -12,7 +12,10 @@ export function FileExplorerContextMenu({
   onOpenInSplit,
   onCopyFilePath,
   onCopyLink,
+  onAddFile,
+  onAddFolder,
   isDark,
+  isFolder = false,
 }: {
   children: React.ReactNode;
   onRename?: () => void;
@@ -23,7 +26,10 @@ export function FileExplorerContextMenu({
   onOpenInSplit?: () => void;
   onCopyFilePath?: () => void;
   onCopyLink?: () => void;
+  onAddFile?: () => void;
+  onAddFolder?: () => void;
   isDark?: boolean;
+  isFolder?: boolean;
 }) {
   return (
     <ContextMenu.Root>
@@ -36,18 +42,37 @@ export function FileExplorerContextMenu({
               : "bg-white text-black border-gray-200"
           }`}
         >
+          {isFolder && (
+            <>
+              <ContextMenu.Item
+                onSelect={onAddFile}
+                className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
+              >
+                <Plus size={16} /> Add File
+              </ContextMenu.Item>
+              <ContextMenu.Item
+                onSelect={onAddFolder}
+                className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
+              >
+                <Folder size={16} /> Add Folder
+              </ContextMenu.Item>
+              <ContextMenu.Separator className="my-1" />
+            </>
+          )}
           <ContextMenu.Item
             onSelect={onRename}
             className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
           >
             <Pencil size={16} /> Rename
           </ContextMenu.Item>
-          <ContextMenu.Item
-            onSelect={onOpen}
-            className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
-          >
-            <File size={16} /> Open
-          </ContextMenu.Item>
+          {!isFolder && (
+            <ContextMenu.Item
+              onSelect={onOpen}
+              className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
+            >
+              <File size={16} /> Open
+            </ContextMenu.Item>
+          )}
           <ContextMenu.Item
             onSelect={onOpenInSplit}
             className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
@@ -67,12 +92,14 @@ export function FileExplorerContextMenu({
           >
             <Copy size={16} /> Copy link
           </ContextMenu.Item>
-          <ContextMenu.Item
-            onSelect={onDuplicate}
-            className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
-          >
-            <File size={16} /> Duplicate file
-          </ContextMenu.Item>
+          {!isFolder && (
+            <ContextMenu.Item
+              onSelect={onDuplicate}
+              className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"
+            >
+              <File size={16} /> Duplicate file
+            </ContextMenu.Item>
+          )}
           <ContextMenu.Item
             onSelect={onDownload}
             className="px-2 py-1.5 rounded hover:bg-neutral-800 hover:text-white flex items-center gap-2 cursor-pointer outline-none focus:outline-none focus:ring-0"

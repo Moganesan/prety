@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import React from "react";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
-import { Folder, FolderOpen, ChevronRight, ChevronDown } from "lucide-react";
+import { Folder, FolderOpen, ChevronRight, ChevronDown, MoreHorizontal } from "lucide-react";
 import { getFileIcon, setCursorToEnd } from "@/app/lib/fileIcons";
 import { FileExplorerContextMenu } from "./FileExplorerContextMenu";
 
@@ -20,6 +20,11 @@ interface FileExplorerProps {
   selectedFile: FileNode | null;
   fileTree: FileNode[];
   onRenameFile?: (oldPath: string, newName: string) => void;
+  onAddFile?: (parentPath: string, fileName: string) => void;
+  onAddFolder?: (parentPath: string, folderName: string) => void;
+  onDeleteFile?: (path: string) => void;
+  expandedFolders?: Set<string>;
+  onExpandedFoldersChange?: (expandedFolders: Set<string>) => void;
 }
 
 const FileExplorer = ({
@@ -27,14 +32,30 @@ const FileExplorer = ({
   selectedFile,
   fileTree,
   onRenameFile,
+  onAddFile,
+  onAddFolder,
+  onDeleteFile,
+  expandedFolders: externalExpandedFolders,
+  onExpandedFoldersChange,
 }: FileExplorerProps) => {
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
+  const [internalExpandedFolders, setInternalExpandedFolders] = useState<Set<string>>(
     new Set(["src"])
   );
   const [isDark, setIsDark] = useState(false);
   const [editingNode, setEditingNode] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
+  const [showThreeDots, setShowThreeDots] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Use external expanded folders if provided, otherwise use internal state
+  const expandedFolders = externalExpandedFolders || internalExpandedFolders;
+  const setExpandedFolders = (newExpanded: Set<string>) => {
+    if (onExpandedFoldersChange) {
+      onExpandedFoldersChange(newExpanded);
+    } else {
+      setInternalExpandedFolders(newExpanded);
+    }
+  };
 
   // Check if dark mode is active
   useEffect(() => {
@@ -84,6 +105,11 @@ const FileExplorer = ({
       if (onRenameFile) {
         onRenameFile(node.path || node.name, editValue.trim());
       }
+    } else if (!editValue.trim() && (node.name === "New File" || node.name === "New Folder")) {
+      // If user leaves the name empty for a newly created item, we should delete it
+      if (onDeleteFile) {
+        onDeleteFile(node.path || node.name);
+      }
     }
     setEditingNode(null);
     setEditValue("");
@@ -95,6 +121,8 @@ const FileExplorer = ({
       handleRename(node);
     } else if (e.key === "Escape") {
       e.preventDefault();
+      // If it's a newly created item and user presses Escape, we could delete it
+      // For now, just cancel editing
       setEditingNode(null);
       setEditValue("");
     }
@@ -102,6 +130,38 @@ const FileExplorer = ({
 
   const handleRenameBlur = (node: FileNode) => {
     handleRename(node);
+  };
+
+  const handleAddFile = (folderPath: string) => {
+    // Create a temporary file with a placeholder name
+    const tempFileName = "New File";
+    
+    if (onAddFile) {
+      onAddFile(folderPath, tempFileName);
+      
+      // Start editing the new file immediately
+      const newFilePath = `${folderPath}/${tempFileName}`;
+      setTimeout(() => {
+        setEditingNode(newFilePath);
+        setEditValue(tempFileName);
+      }, 100); // Small delay to ensure the file is created
+    }
+  };
+
+  const handleAddFolder = (folderPath: string) => {
+    // Create a temporary folder with a placeholder name
+    const tempFolderName = "New Folder";
+    
+    if (onAddFolder) {
+      onAddFolder(folderPath, tempFolderName);
+      
+      // Start editing the new folder immediately
+      const newFolderPath = `${folderPath}/${tempFolderName}`;
+      setTimeout(() => {
+        setEditingNode(newFolderPath);
+        setEditValue(tempFolderName);
+      }, 100); // Small delay to ensure the folder is created
+    }
   };
 
   // Ensure all file and folder icons use h-4 w-4 for 16px size
@@ -117,22 +177,26 @@ const FileExplorer = ({
     const isExpanded = expandedFolders.has(node.path || node.name);
     const isSelected = selectedFile?.path === node.path;
     const isEditing = editingNode === (node.path || node.name);
+    const isFolder = node.type === "folder";
 
     return (
       <div key={node.path || node.name}>
         <FileExplorerContextMenu
           onRename={() => startRename(node)}
-          onDelete={() => alert(`Delete ${node.name}`)}
+          onDelete={() => onDeleteFile && onDeleteFile(node.path || node.name)}
           onDuplicate={() => alert(`Duplicate ${node.name}`)}
           onDownload={() => alert(`Download ${node.name}`)}
           onOpen={() => onFileSelect(node)}
           onOpenInSplit={() => alert(`Open in split: ${node.name}`)}
           onCopyFilePath={() => alert(`Copy file path: ${node.path}`)}
           onCopyLink={() => alert(`Copy link: ${node.name}`)}
+          onAddFile={isFolder ? () => handleAddFile(node.path || node.name) : undefined}
+          onAddFolder={isFolder ? () => handleAddFolder(node.path || node.name) : undefined}
           isDark={isDark}
+          isFolder={isFolder}
         >
           <div
-            className={`flex items-center space-x-2 py-1 px-1 cursor-pointer text-md rounded-md transition-colors ${
+            className={`group flex items-center space-x-2 py-1 px-1 cursor-pointer text-md rounded-md transition-colors ${
               isEditing
                 ? isDark
                   ? "bg-blue-500/20 text-blue-200 border border-blue-400/50"
@@ -154,6 +218,14 @@ const FileExplorer = ({
                   onFileSelect(node);
                 }
               }
+            }}
+            onMouseEnter={() => {
+              if (isFolder) {
+                setShowThreeDots(node.path || node.name);
+              }
+            }}
+            onMouseLeave={() => {
+              setShowThreeDots(null);
             }}
           >
             {node.type === "folder" ? (
@@ -185,7 +257,18 @@ const FileExplorer = ({
                 onClick={e => e.stopPropagation()}
               />
             ) : (
-              <span className="truncate">{node.name}</span>
+              <span className="truncate flex-1">{node.name}</span>
+            )}
+            {isFolder && showThreeDots === (node.path || node.name) && (
+              <div
+                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // The context menu will be triggered by the parent div
+                }}
+              >
+                <MoreHorizontal className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+              </div>
             )}
           </div>
         </FileExplorerContextMenu>
