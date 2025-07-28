@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/app/components/ui/button";
-import { ScrollArea } from "@/app/components/ui/scroll-area";
 import { EditorView } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
@@ -14,7 +13,6 @@ import { css } from "@codemirror/lang-css";
 import { json } from "@codemirror/lang-json";
 import { lineNumbers } from "@codemirror/view";
 import { highlightActiveLineGutter } from "@codemirror/view";
-
 import prettier from "prettier/standalone";
 import parserBabel from "prettier/parser-babel";
 import parserHtml from "prettier/parser-html";
@@ -31,8 +29,6 @@ import {
   Settings,
   FileText,
   Zap,
-  Download,
-  Upload,
 } from "lucide-react";
 
 interface FileNode {
@@ -104,10 +100,10 @@ const CodeEditor = ({
     switch (language) {
       case "javascript":
       case "jsx":
-        return javascript();
+        return javascript({jsx:true});
       case "typescript":
       case "tsx":
-        return javascript(); // Use JavaScript for TypeScript
+        return javascript({jsx:true, typescript:true}); // Use JavaScript for TypeScript
       case "html":
         return html();
       case "css":
