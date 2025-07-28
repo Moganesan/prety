@@ -248,6 +248,17 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
   return null;
 };
 
+const findFileNodeByName = (tree: FileNode[], name: string): FileNode | null => {
+  for (const node of tree) {
+    if (node.name === name && node.type === "file") return node;
+    if (node.children) {
+      const found = findFileNodeByName(node.children, name);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+
 const updateFileContent = (
   tree: FileNode[],
   path: string,
@@ -277,8 +288,21 @@ const Project = () => {
     ? findFileNode(fileTree, selectedFilePath)
     : null;
 
-  const handleFileSelect = (file: FileNode) => {
-    setSelectedFilePath(file.path || null);
+  const handleFileSelect = (file: FileNode) => {    
+    // First try to find the fileby name in the file tree
+    const foundFile = findFileNodeByName(fileTree, file.name);
+
+    
+    if (foundFile && foundFile.path) {
+      // Use the found file's path
+      setSelectedFilePath(foundFile.path);
+    } else if (file.path) {
+      // If no file found by name, try the provided path
+      setSelectedFilePath(file.path);
+    } else {
+      // Last resort: use the file name as path
+      setSelectedFilePath(file.name);
+    }
   };
 
   const handleSaveFile = (path: string, newContent: string) => {
@@ -438,6 +462,7 @@ const Project = () => {
               selectedFile={selectedFile}
               isOutputView={isOutputView}
               onSaveFile={handleSaveFile}
+              onFileSelect={handleFileSelect}
             />
           </div>
         </div>

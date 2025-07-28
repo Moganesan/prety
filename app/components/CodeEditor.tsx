@@ -53,12 +53,14 @@ interface CodeEditorProps {
   selectedFile: FileNode | null;
   isOutputView: boolean;
   onSaveFile: (path: string, content: string) => void;
+  onFileSelect?: (file: FileNode) => void;
 }
 
 const CodeEditor = ({
   selectedFile,
   isOutputView,
   onSaveFile,
+  onFileSelect,
 }: CodeEditorProps) => {
   const [openTabs, setOpenTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -381,6 +383,29 @@ const CodeEditor = ({
     }
   }, [selectedFile, openTabs]);
 
+  // Handle tab click to update parent component
+  const handleTabClick = (tabId: string) => {
+    console.log("Tab clicked:", tabId);
+    setActiveTabId(tabId);
+    
+    // Find the file that corresponds to this tab
+    const tab = openTabs.find(tab => tab.id === tabId);
+    console.log("Found tab:", tab);
+    
+    if (tab && onFileSelect) {
+      // Create a file node that matches the actual file structure
+      const fileNode: FileNode = {
+        name: tab.name,
+        type: "file",
+        content: tab.content,
+        language: tab.language,
+        path: tab.name, // Use the tab name as the path identifier
+      };
+      console.log("Calling onFileSelect with:", fileNode);
+      onFileSelect(fileNode);
+    }
+  };
+
   // Update editor when active tab changes
   useEffect(() => {
     if (activeTab && editorRef.current) {
@@ -527,7 +552,12 @@ const CodeEditor = ({
   return (
     <div
       className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
-      style={{ height: "100vh", maxHeight: "100vh" }}
+      style={{ 
+        height: "100%", 
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+      }}
     >
       {/* Tab Bar */}
       <div
@@ -546,7 +576,7 @@ const CodeEditor = ({
                     ? "text-gray-400 hover:bg-gray-700 border-gray-700"
                     : "text-gray-600 hover:bg-gray-200 border-gray-200"
               }`}
-              onClick={() => setActiveTabId(tab.id)}
+              onClick={() => handleTabClick(tab.id)}
             >
               <Code className={`h-3 w-3 ${getLanguageColor(tab.language)}`} />
               <span className="truncate max-w-[120px]">{tab.name}</span>
@@ -609,6 +639,11 @@ const CodeEditor = ({
               width: "100%",
               minHeight: 0,
               overflow: "hidden",
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
             }}
           />
         ) : (
