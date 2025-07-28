@@ -1,7 +1,20 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/app/components/ui/button";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
-import Editor from "@monaco-editor/react";
+import { EditorView } from "@codemirror/view";
+import { EditorState } from "@codemirror/state";
+import { keymap } from "@codemirror/view";
+import { defaultKeymap, indentWithTab } from "@codemirror/commands";
+import { autocompletion } from "@codemirror/autocomplete";
+import { lintGutter } from "@codemirror/lint";
+import { oneDark } from "@codemirror/theme-one-dark";
+import { javascript } from "@codemirror/lang-javascript";
+import { html } from "@codemirror/lang-html";
+import { css } from "@codemirror/lang-css";
+import { json } from "@codemirror/lang-json";
+import { lineNumbers } from "@codemirror/view";
+import { highlightActiveLineGutter } from "@codemirror/view";
+
 import prettier from "prettier/standalone";
 import parserBabel from "prettier/parser-babel";
 import parserHtml from "prettier/parser-html";
@@ -54,12 +67,13 @@ const CodeEditor = ({
   const [openTabs, setOpenTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [cursorPosition, setCursorPosition] = useState({ line: 1, column: 1 });
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const editorViewRef = useRef<EditorView | null>(null);
 
   // Check if dark mode is active
   const isDark = document.documentElement.classList.contains("dark");
 
-  // Get language from file extension
+  // Get language from file extension (web technologies only)
   const getLanguageFromFileName = (fileName: string): string => {
     const extension = fileName.split(".").pop()?.toLowerCase();
     switch (extension) {
@@ -80,55 +94,34 @@ const CodeEditor = ({
         return "less";
       case "json":
         return "json";
-      case "md":
-      case "markdown":
-        return "markdown";
-      case "py":
-        return "python";
-      case "java":
-        return "java";
-      case "cpp":
-      case "cc":
-      case "cxx":
-        return "cpp";
-      case "c":
-        return "c";
-      case "php":
-        return "php";
-      case "rb":
-        return "ruby";
-      case "go":
-        return "go";
-      case "rs":
-        return "rust";
-      case "swift":
-        return "swift";
-      case "kt":
-        return "kotlin";
-      case "scala":
-        return "scala";
-      case "sql":
-        return "sql";
-      case "sh":
-      case "bash":
-        return "shell";
-      case "yaml":
-      case "yml":
-        return "yaml";
-      case "xml":
-        return "xml";
-      case "vue":
-        return "vue";
-      case "svelte":
-        return "svelte";
-      case "astro":
-        return "astro";
       default:
         return "text";
     }
   };
 
-  // Get language color for tab icons
+  // Get CodeMirror language extension for web technologies
+  const getLanguageExtension = (language: string) => {
+    switch (language) {
+      case "javascript":
+      case "jsx":
+        return javascript();
+      case "typescript":
+      case "tsx":
+        return javascript(); // Use JavaScript for TypeScript
+      case "html":
+        return html();
+      case "css":
+      case "scss":
+      case "less":
+        return css();
+      case "json":
+        return json();
+      default:
+        return []; // No syntax highlighting for other languages
+    }
+  };
+
+  // Get language color for tab icons (web technologies only)
   const getLanguageColor = (language: string) => {
     switch (language) {
       case "typescript":
@@ -143,43 +136,6 @@ const CodeEditor = ({
         return "text-purple-500";
       case "json":
         return "text-green-500";
-      case "markdown":
-        return "text-gray-500";
-      case "python":
-        return "text-blue-600";
-      case "java":
-        return "text-red-500";
-      case "cpp":
-      case "c":
-        return "text-blue-700";
-      case "php":
-        return "text-purple-600";
-      case "ruby":
-        return "text-red-600";
-      case "go":
-        return "text-blue-800";
-      case "rust":
-        return "text-orange-600";
-      case "swift":
-        return "text-orange-500";
-      case "kotlin":
-        return "text-purple-700";
-      case "scala":
-        return "text-red-700";
-      case "sql":
-        return "text-blue-600";
-      case "shell":
-        return "text-green-600";
-      case "yaml":
-        return "text-green-700";
-      case "xml":
-        return "text-orange-600";
-      case "vue":
-        return "text-green-500";
-      case "svelte":
-        return "text-orange-600";
-      case "astro":
-        return "text-purple-600";
       default:
         return "text-gray-500";
     }
@@ -268,6 +224,107 @@ const CodeEditor = ({
     }
   };
 
+
+
+  // Create basic setup for CodeMirror with line numbers and syntax highlighting
+  const createBasicSetup = (language: string) => {
+    const languageExtension = getLanguageExtension(language);
+    
+    return [
+      // Line numbers
+      lineNumbers(),
+      highlightActiveLineGutter(),
+      EditorView.lineWrapping,
+      EditorView.theme({
+        "&": {
+          fontSize: "14px",
+          fontFamily: "JetBrains Mono, Consolas, 'Courier New', monospace",
+        },
+        ".cm-lineNumbers": {
+          color: isDark ? "#6b7280" : "#9ca3af",
+          fontFamily: "JetBrains Mono, Consolas, 'Courier New', monospace",
+          fontSize: "14px",
+        },
+        ".cm-lineNumbers .cm-gutterElement": {
+          padding: "0 8px 0 8px",
+        },
+        ".cm-activeLineGutter": {
+          backgroundColor: isDark ? "#374151" : "#f3f4f6",
+          color: isDark ? "#d1d5db" : "#374151",
+        },
+        ".cm-activeLine": {
+          backgroundColor: isDark ? "#1f2937" : "#f9fafb",
+        },
+      }),
+      // Syntax highlighting
+      languageExtension,
+      // Theme
+      isDark ? oneDark : [],
+      // Autocompletion
+      autocompletion(),
+      // Linting
+      lintGutter(),
+      // Keyboard shortcuts
+      keymap.of([
+        ...defaultKeymap,
+        indentWithTab,
+        {
+          key: "Ctrl-s",
+          run: () => {
+            saveCurrentTab();
+            return true;
+          },
+        },
+        {
+          key: "Cmd-s",
+          run: () => {
+            saveCurrentTab();
+            return true;
+          },
+        },
+      ]),
+      // Content change listener
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) {
+          const newContent = update.state.doc.toString();
+          if (activeTabId) {
+            updateTabContent(activeTabId, newContent);
+          }
+        }
+        if (update.selectionSet) {
+          const pos = update.state.selection.main.head;
+          const line = update.state.doc.lineAt(pos);
+          setCursorPosition({
+            line: line.number,
+            column: pos - line.from + 1,
+          });
+        }
+      }),
+    ];
+  };
+
+  // Create CodeMirror editor
+  const createEditor = (content: string, language: string) => {
+    if (!editorRef.current) return;
+
+    // Destroy existing editor
+    if (editorViewRef.current) {
+      editorViewRef.current.destroy();
+    }
+
+    const state = EditorState.create({
+      doc: content,
+      extensions: createBasicSetup(language),
+    });
+
+    const view = new EditorView({
+      state,
+      parent: editorRef.current,
+    });
+
+    editorViewRef.current = view;
+  };
+
   // Open a new tab when a file is selected
   useEffect(() => {
     if (selectedFile && selectedFile.type === "file") {
@@ -300,6 +357,13 @@ const CodeEditor = ({
     }
   }, [selectedFile, openTabs]);
 
+  // Update editor when active tab changes
+  useEffect(() => {
+    if (activeTab && editorRef.current) {
+      createEditor(activeTab.content, activeTab.language);
+    }
+  }, [activeTabId, isDark]);
+
   // Close a tab
   const closeTab = (tabId: string) => {
     const newTabs = openTabs.filter(tab => tab.id !== tabId);
@@ -331,13 +395,12 @@ const CodeEditor = ({
   };
 
   // Save current tab
-  const saveCurrentTab = useCallback(() => {    
+  const saveCurrentTab = useCallback(() => {
     // Use selectedFile as the primary source of truth
     if (selectedFile && selectedFile.type === "file") {
       const tabId = selectedFile.name;
       const activeTab = openTabs.find(tab => tab.id === tabId);
 
-      
       if (activeTab && selectedFile.path) {
         setOpenTabs(prev =>
           prev.map(tab => {
@@ -352,8 +415,8 @@ const CodeEditor = ({
           })
         );
         onSaveFile(selectedFile.path, activeTab.content);
-      } 
-    } 
+      }
+    }
   }, [openTabs, selectedFile, onSaveFile]);
 
   // Copy current tab content
@@ -369,7 +432,7 @@ const CodeEditor = ({
 
   // Format current tab
   const formatCurrentTab = async () => {
-    if (selectedFile && selectedFile.type === "file" && editorRef.current) {
+    if (selectedFile && selectedFile.type === "file" && editorViewRef.current) {
       const tabId = selectedFile.name;
       const activeTab = openTabs.find(tab => tab.id === tabId);
       if (activeTab) {
@@ -381,61 +444,20 @@ const CodeEditor = ({
           updateTabContent(tabId, formattedCode);
 
           // Update editor content
-          editorRef.current.setValue(formattedCode);
+          const transaction = editorViewRef.current.state.update({
+            changes: {
+              from: 0,
+              to: editorViewRef.current.state.doc.length,
+              insert: formattedCode,
+            },
+          });
+          editorViewRef.current.dispatch(transaction);
         } catch (error) {
           console.error("Formatting failed:", error);
         }
       }
     }
   };
-
-  // Handle editor change
-  const handleEditorChange = (value: string | undefined) => {
-    if (selectedFile && selectedFile.type === "file" && value !== undefined) {
-      const tabId = selectedFile.name;
-      updateTabContent(tabId, value);
-    }
-  };
-
-  // Handle editor mount
-  const handleEditorDidMount = (editor: any, monaco: any) => {
-    editorRef.current = editor;
-
-    // Update cursor position
-    editor.onDidChangeCursorPosition((e: any) => {
-      setCursorPosition({
-        line: e.position.lineNumber,
-        column: e.position.column,
-      });
-    });
-
-    // ⌨️ Add Ctrl+S / Cmd+S shortcut
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-      saveCurrentTab(); // Call your existing save function
-    });
-
-    // Note: Monaco Editor has built-in keyboard shortcuts
-    // Ctrl/Cmd + S: Save
-    // Ctrl/Cmd + C: Copy
-    // Ctrl/Cmd + V: Paste
-    // Ctrl/Cmd + Z: Undo
-    // Ctrl/Cmd + Y: Redo
-    // Ctrl/Cmd + F: Find
-    // Ctrl/Cmd + H: Replace
-    // Ctrl/Cmd + D: Select Next Occurrence
-    // Ctrl/Cmd + Shift + F: Format Document (if available)
-  };
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        saveCurrentTab();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [saveCurrentTab]);
 
   // Get current active tab - use selectedFile as primary source of truth
   const activeTab = selectedFile && selectedFile.type === "file" 
@@ -554,53 +576,7 @@ const CodeEditor = ({
       {/* Editor Content */}
       <div className="flex-1">
         {selectedFile && selectedFile.type === "file" && activeTab ? (
-          <Editor
-            height="100%"
-            defaultLanguage={activeTab.language}
-            value={activeTab.content}
-            onChange={handleEditorChange}
-            onMount={handleEditorDidMount}
-            theme={isDark ? "vs-dark" : "light"}
-            options={{
-              minimap: { enabled: false },
-              fontSize: 14,
-              fontFamily: "JetBrains Mono, Consolas, 'Courier New', monospace",
-              lineNumbers: "on",
-              roundedSelection: false,
-              scrollBeyondLastLine: false,
-              readOnly: false,
-              automaticLayout: true,
-              wordWrap: "on",
-              tabSize: 2,
-              insertSpaces: true,
-              detectIndentation: true,
-              trimAutoWhitespace: true,
-              largeFileOptimizations: true,
-              suggestOnTriggerCharacters: true,
-              acceptSuggestionOnCommitCharacter: true,
-              acceptSuggestionOnEnter: "on",
-              wordBasedSuggestions: true,
-              parameterHints: {
-                enabled: true,
-              },
-              autoIndent: "full",
-              formatOnPaste: true,
-              formatOnType: true,
-              folding: false,
-              foldingStrategy: "auto",
-              showFoldingControls: "never",
-              unfoldOnClickAfterEnd: false,
-              links: true,
-              colorDecorators: true,
-              lightbulb: {
-                enabled: true,
-              },
-              codeActionsOnSave: {
-                "source.fixAll": true,
-                "source.organizeImports": true,
-              },
-            }}
-          />
+          <div ref={editorRef} className="h-full" />
         ) : (
           <div
             className={`flex items-center justify-center h-full ${isDark ? "text-gray-400" : "text-gray-600"}`}

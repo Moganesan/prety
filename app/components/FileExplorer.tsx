@@ -37,7 +37,7 @@ const FileExplorer = ({
   );
 
   // Check if dark mode is active
-  const isDark = document.documentElement.classList.contains("dark");
+  const isDark = document?.documentElement?.classList?.contains("dark");
 
   const toggleFolder = (folderPath: string) => {
     const newExpanded = new Set(expandedFolders);
@@ -80,58 +80,7 @@ const FileExplorer = ({
     ) {
       return <Code className="h-4 w-4 text-purple-400" />;
     }
-    if (file.name.endsWith(".py")) {
-      return <Code className="h-4 w-4 text-blue-500" />;
-    }
-    if (file.name.endsWith(".java")) {
-      return <Code className="h-4 w-4 text-red-400" />;
-    }
-    if (
-      file.name.endsWith(".cpp") ||
-      file.name.endsWith(".cc") ||
-      file.name.endsWith(".c")
-    ) {
-      return <Code className="h-4 w-4 text-blue-600" />;
-    }
-    if (file.name.endsWith(".php")) {
-      return <Code className="h-4 w-4 text-purple-500" />;
-    }
-    if (file.name.endsWith(".rb")) {
-      return <Code className="h-4 w-4 text-red-500" />;
-    }
-    if (file.name.endsWith(".go")) {
-      return <Code className="h-4 w-4 text-blue-700" />;
-    }
-    if (file.name.endsWith(".rs")) {
-      return <Code className="h-4 w-4 text-orange-500" />;
-    }
-    if (file.name.endsWith(".swift")) {
-      return <Code className="h-4 w-4 text-orange-400" />;
-    }
-    if (file.name.endsWith(".kt")) {
-      return <Code className="h-4 w-4 text-purple-600" />;
-    }
-    if (file.name.endsWith(".sql")) {
-      return <Code className="h-4 w-4 text-blue-500" />;
-    }
-    if (file.name.endsWith(".sh") || file.name.endsWith(".bash")) {
-      return <Code className="h-4 w-4 text-green-500" />;
-    }
-    if (file.name.endsWith(".yaml") || file.name.endsWith(".yml")) {
-      return <Code className="h-4 w-4 text-green-600" />;
-    }
-    if (file.name.endsWith(".xml")) {
-      return <Code className="h-4 w-4 text-orange-500" />;
-    }
-    if (file.name.endsWith(".vue")) {
-      return <Code className="h-4 w-4 text-green-400" />;
-    }
-    if (file.name.endsWith(".svelte")) {
-      return <Code className="h-4 w-4 text-orange-500" />;
-    }
-    if (file.name.endsWith(".astro")) {
-      return <Code className="h-4 w-4 text-purple-500" />;
-    }
+
     if (
       file.name.includes("favicon") ||
       file.name.endsWith(".png") ||
