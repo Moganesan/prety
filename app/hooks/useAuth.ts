@@ -44,8 +44,6 @@ export const useSignIn = () => {
             return response as AuthResponse;
         },
         onSuccess: (res: any) => {
-            // Store the token
-            localStorage.setItem("token", res.data.data.login);
             // Redirect to project page
             router.push("/project");
         },
