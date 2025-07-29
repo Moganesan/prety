@@ -17,5 +17,5 @@ export const getUser = async () => {
     query: GET_USER_QUERY,
   });
 
-  return response;
+  return response.data;
 };  

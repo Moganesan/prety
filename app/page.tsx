@@ -1,8 +1,20 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
 import Header from "@/app/components/Header";
 import HeroSection from "@/app/components/HeroSection";
 import CommunitySection from "@/app/components/CommunitySection";
+import { getUser } from "./requests/query";
 
 export default function Home() {
+  const {
+    data: user,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["user"],
+    queryFn: getUser,
+  });
+
   return (
     <div className="min-h-screen relative overflow-hidden">
       {/* Gradient Background */}
@@ -16,7 +28,7 @@ export default function Home() {
 
       {/* Content */}
       <div className="relative z-10">
-        <Header />
+        <Header user={user?.data?.me} isLoading={isLoading} />
         <HeroSection />
         <CommunitySection />
       </div>
