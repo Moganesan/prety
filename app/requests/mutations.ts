@@ -21,7 +21,7 @@ export const VERIFY_EMAIL_QUERY = `
 `;
 
 export const signUp = async (fullname: string, email: string, password: string) => {
-    const response = await client.post("", {
+    const response = await client.post("/api/graphql", {
         query: SIGNUP_MUTATION,
         variables: {
             fullname: fullname,
@@ -34,7 +34,7 @@ export const signUp = async (fullname: string, email: string, password: string) 
 };
 
 export const signIn = async (email: string, password: string) => {
-    const response = await client.post("", {
+    const response = await client.post("/api/graphql", {
         query: LOGIN_MUTATION,
         variables: {
             email: email,
@@ -46,7 +46,7 @@ export const signIn = async (email: string, password: string) => {
 };
 
 export const verifyEmail = async (token: string) => {
-    const response = await client.post("", {
+    const response = await client.post("/api/graphql", {
         query: VERIFY_EMAIL_QUERY,
         variables: {
             token: token,
