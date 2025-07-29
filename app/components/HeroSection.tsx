@@ -16,7 +16,7 @@ const HeroSection = () => {
             <div className="w-12 h-12 md:w-16 md:h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mr-4">
               <span className="text-2xl md:text-3xl">❤️</span>
             </div>
-            Lovable
+            Pretty
           </div>
         </h1>
 

@@ -2,13 +2,13 @@ import { Button } from "@/app/components/ui/button";
 
 const Header = () => {
   return (
-    <header className="fixed top-0 w-full z-50 backdrop-blur-md bg-white/80 dark:bg-black/80 border-b border-whitclee/20">
+    <header className="fixed top-0 w-full z-50 text-white backdrop-blur-md bg-white/80 dark:bg-black/80">
       <div className="container mx-auto px-6 py-4 flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-sm">L</span>
+            <span className="text-white font-bold text-sm">P</span>
           </div>
-          <span className="text-xl font-semibold text-foreground">Lovable</span>
+          <span className="text-xl font-semibold text-foreground">Pretty</span>
         </div>
 
         <nav className="hidden md:flex items-center space-x-8">
