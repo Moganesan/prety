@@ -428,7 +428,6 @@ const CodeEditor = ({
             language: newActiveTab.language,
             path: newActiveTab.id,
           };
-          console.log("Updating parent with new active tab after deletion:", fileNode);
           onFileSelect(fileNode);
         }
       } else {

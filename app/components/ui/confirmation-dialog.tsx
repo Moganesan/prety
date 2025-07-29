@@ -33,8 +33,6 @@ export function ConfirmationDialog({
   cancelText = "Cancel",
   variant = "destructive",
 }: ConfirmationDialogProps) {
-  console.log("ConfirmationDialog props:", { open, title, description, confirmText });
-  
   const handleConfirm = () => {
     console.log("ConfirmationDialog: handleConfirm called");
     onConfirm();
@@ -45,7 +43,9 @@ export function ConfirmationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] bg-white dark:bg-[#1A1C25] border-gray-200 dark:border-gray-700">
         <DialogHeader>
-          <DialogTitle className="text-gray-900 font-bold text-3xl dark:text-gray-100">{title}</DialogTitle>
+          <DialogTitle className="text-gray-900 font-bold text-3xl dark:text-gray-100">
+            {title}
+          </DialogTitle>
           <DialogDescription className="text-gray-600 font-bold text-xl dark:text-gray-400 mt-5">
             {description}
           </DialogDescription>
@@ -70,4 +70,4 @@ export function ConfirmationDialog({
       </DialogContent>
     </Dialog>
   );
-} 
+}
