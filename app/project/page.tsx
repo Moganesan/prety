@@ -290,9 +290,10 @@ const Project = () => {
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(["src"]));
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
+    new Set(["src"])
+  );
   const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
-
 
   // Initialize time on client side to prevent hydration mismatch
   useEffect(() => {
@@ -385,8 +386,6 @@ const Project = () => {
       );
       setSelectedFilePath(newPath);
     }
-
-
   };
 
   // Add file handler
