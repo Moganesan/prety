@@ -70,20 +70,28 @@
 }
 
 @layer base {
-  * {
-    @apply border-border;
-    -webkit-user-select: none !important;
-    -moz-user-select: none !important;
-    -ms-user-select: none !important;
-    user-select: none !important;
-  }
-
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
 
   /* Additional rule for higher specificity */
-  html, body, div, span, p, h1, h2, h3, h4, h5, h6, a, button, input, textarea, select, option {
+  html,
+  body,
+  div,
+  span,
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  option {
     -webkit-user-select: none !important;
     -moz-user-select: none !important;
     -ms-user-select: none !important;
