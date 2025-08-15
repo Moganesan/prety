@@ -1,11 +1,36 @@
 "use client";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
-import { ArrowUp, Plus } from "lucide-react";
+import { ArrowUp, Plus, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useCreateProject } from "@/app/hooks/useProject";
+import { useRouter } from "next/navigation";
 
 const HeroSection = () => {
   const [prompt, setPrompt] = useState("");
+  const createProjectMutation = useCreateProject();
+  const router = useRouter();
+
+  const handleCreateProject = async () => {
+    if (!prompt.trim()) return;
+
+    try {
+      const result = await createProjectMutation.mutateAsync(prompt);
+      const projectId = result.data.createProject.project.id;
+      
+      // Navigate to the project page with the project ID
+      router.push(`/project?id=${projectId}`);
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      // You might want to show a toast notification here
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !createProjectMutation.isPending) {
+      handleCreateProject();
+    }
+  };
 
   return (
     <div className="min-h-screen hero-gradient flex flex-col justify-center items-center px-6 animate-gradient-shift bg-[length:400%_400%]">
@@ -30,16 +55,23 @@ const HeroSection = () => {
               <Input
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
+                onKeyPress={handleKeyPress}
                 placeholder="Ask Lovable to create a landing page for my..."
                 className="border-0 bg-white/50 backdrop-blur-sm text-gray-900 placeholder:text-gray-600 text-lg py-6 rounded-xl focus:ring-2 focus:ring-lovable-purple/50"
+                disabled={createProjectMutation.isPending}
               />
             </div>
             <Button
               size="icon"
-              className="h-12 w-12 rounded-xl bg-gray-500/80 hover:bg-gray-600/80 transition-colors"
-              onClick={() => (window.location.href = "/project")}
+              className="h-12 w-12 rounded-xl bg-gray-500/80 hover:bg-gray-600/80 transition-colors disabled:opacity-50"
+              onClick={handleCreateProject}
+              disabled={createProjectMutation.isPending || !prompt.trim()}
             >
-              <ArrowUp className="h-5 w-5 text-white" />
+              {createProjectMutation.isPending ? (
+                <Loader2 className="h-5 w-5 text-white animate-spin" />
+              ) : (
+                <ArrowUp className="h-5 w-5 text-white" />
+              )}
             </Button>
           </div>
 
@@ -60,6 +92,11 @@ const HeroSection = () => {
                 🌍 Public
               </Button>
             </div>
+            {createProjectMutation.isPending && (
+              <div className="text-sm text-gray-600">
+                Creating your project...
+              </div>
+            )}
           </div>
         </div>
       </div>
