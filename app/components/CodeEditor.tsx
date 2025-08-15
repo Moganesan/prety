@@ -357,9 +357,7 @@ const CodeEditor = ({
 
       if (!existingTab) {
         const language = getLanguageFromFileName(selectedFile.name);
-        const content =
-          selectedFile.content ||
-          `// ${selectedFile.name}\n// Start editing here...`;
+        const content = selectedFile.content || ""; // Don't use placeholder content
 
         const newTab: Tab = {
           id: tabId,
@@ -375,6 +373,22 @@ const CodeEditor = ({
           setActiveTabId(tabId);
         }, 0);
       } else {
+        // Update existing tab content if it has changed
+        if (selectedFile.content && selectedFile.content !== existingTab.content) {
+          setOpenTabs(prev =>
+            prev.map(tab => {
+              if (tab.id === tabId) {
+                return {
+                  ...tab,
+                  content: selectedFile.content || "",
+                  originalContent: selectedFile.content || "",
+                  isDirty: false,
+                };
+              }
+              return tab;
+            })
+          );
+        }
         setActiveTabId(tabId);
       }
     }
@@ -468,11 +482,9 @@ const CodeEditor = ({
 
   // Handle tab click to update parent component
   const handleTabClick = (tabId: string) => {
-    console.log("Tab clicked:", tabId);
     setActiveTabId(tabId);
 
     const tab = openTabs.find(tab => tab.id === tabId);
-    console.log("Found tab:", tab);
 
     if (tab && onFileSelect) {
       const fileNode: FileNode = {
@@ -482,10 +494,17 @@ const CodeEditor = ({
         language: tab.language,
         path: tab.id, // Use tab.id as the path
       };
-      console.log("Calling onFileSelect with:", fileNode);
       onFileSelect(fileNode);
     }
   };
+
+  // Get current active tab - use selectedFile as primary source of truth
+  const activeTab =
+    selectedFile && selectedFile.type === "file"
+      ? openTabs.find(
+          tab => tab.id === (selectedFile.path || selectedFile.name)
+        )
+      : openTabs.find(tab => tab.id === activeTabId);
 
   // Update editor when active tab changes
   useEffect(() => {
@@ -495,7 +514,7 @@ const CodeEditor = ({
       editorViewRef.current.destroy();
       editorViewRef.current = null;
     }
-  }, [activeTabId, isDark]);
+  }, [activeTab, isDark]);
 
   // Close a tab
   const closeTab = (tabId: string) => {
@@ -618,14 +637,6 @@ const CodeEditor = ({
       }
     }
   };
-
-  // Get current active tab - use selectedFile as primary source of truth
-  const activeTab =
-    selectedFile && selectedFile.type === "file"
-      ? openTabs.find(
-          tab => tab.id === (selectedFile.path || selectedFile.name)
-        )
-      : openTabs.find(tab => tab.id === activeTabId);
 
   if (isOutputView) {
     return (

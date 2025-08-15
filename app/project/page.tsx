@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import {
   Code,
@@ -12,10 +13,26 @@ import {
   GitBranch,
   Moon,
   Sun,
+  Loader2,
+  CheckCircle,
+  Circle,
+  Container,
+  FolderOpen,
+  Hammer,
 } from "lucide-react";
 import Chatbot from "@/app/components/Chatbot";
 import FileExplorer from "@/app/components/FileExplorer";
 import CodeEditor from "@/app/components/CodeEditor";
+import { 
+  useProject, 
+  useProjectStatus, 
+  useListFiles,
+  useReadFile,
+  useWriteFile,
+  useCreateFile,
+  useDeleteFile,
+  FileInfo
+} from "@/app/hooks/useProject";
 
 interface FileNode {
   name: string;
@@ -26,217 +43,89 @@ interface FileNode {
   path?: string;
 }
 
-// Copy the actual fileTree array from FileExplorer.tsx here:
-const initialFileTree: FileNode[] = [
-  {
-    name: "src",
-    type: "folder",
-    path: "src",
-    children: [
-      {
-        name: "components",
-        type: "folder",
-        path: "src/components",
-        children: [
-          {
-            name: "Header.tsx",
-            type: "file",
-            path: "src/components/Header.tsx",
-            language: "typescript",
-            content: `import { Button } from "@/components/ui/button";
-
-const Header = () => {
-  return (
-    <header className="fixed top-0 w-full z-50">
-      <div className="container mx-auto px-6 py-4">
-        <h1>My App</h1>
-      </div>
-    </header>
-  );
-};
-
-export default Header;`,
-          },
-          {
-            name: "Sidebar.tsx",
-            type: "file",
-            path: "src/components/Sidebar.tsx",
-            language: "typescript",
-            content: `import React from 'react';
-
-const Sidebar = () => {
-  return (
-    <aside className="w-64 bg-background border-r border-border">
-      <div className="p-4">
-        <h2 className="text-lg font-semibold">Sidebar</h2>
-        <nav className="mt-4">
-          <ul className="space-y-2">
-            <li><a href="#" className="text-muted-foreground hover:text-foreground">Dashboard</a></li>
-            <li><a href="#" className="text-muted-foreground hover:text-foreground">Projects</a></li>
-            <li><a href="#" className="text-muted-foreground hover:text-foreground">Settings</a></li>
-          </ul>
-        </nav>
-      </div>
-    </aside>
-  );
-};
-
-export default Sidebar;`,
-          },
-        ],
-      },
-      {
-        name: "pages",
-        type: "folder",
-        path: "src/pages",
-        children: [
-          {
-            name: "Index.tsx",
-            type: "file",
-            path: "src/pages/Index.tsx",
-            language: "typescript",
-            content: `import Header from "@/components/Header";
-
-const Index = () => {
-  return (
-    <div className="min-h-screen">
-      <Header />
-      <main className="pt-20 px-6">
-        <h1>Welcome to VibeCoding</h1>
-        <p>Start building amazing things!</p>
-      </main>
-    </div>
-  );
-};
-
-export default Index;`,
-          },
-          {
-            name: "About.tsx",
-            type: "file",
-            path: "src/pages/About.tsx",
-            language: "typescript",
-            content: `import React from 'react';
-
-const About = () => {
-  return (
-    <div className="min-h-screen pt-20 px-6">
-      <h1 className="text-3xl font-bold mb-4">About Us</h1>
-      <p className="text-muted-foreground">
-        We are passionate about creating amazing web applications.
-      </p>
-    </div>
-  );
-};
-
-export default About;`,
-          },
-        ],
-      },
-      {
-        name: "App.tsx",
-        type: "file",
-        path: "src/App.tsx",
-        language: "typescript",
-        content: `import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Header from './components/Header';
-import Index from './pages/Index';
-import About from './pages/About';
-
-function App() {
-  return (
-    <Router>
-      <div className="App">
-        <Header />
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/about" element={<About />} />
-        </Routes>
-      </div>
-    </Router>
-  );
+// Loading step interface
+interface LoadingStep {
+  id: string;
+  title: string;
+  description: string;
+  status: "pending" | "loading" | "completed" | "error";
+  icon: React.ReactNode;
 }
 
-export default App;`,
-      },
-      {
-        name: "main.tsx",
-        type: "file",
-        path: "src/main.tsx",
-        language: "typescript",
-        content: `import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App';
-import './index.css';
+// Backend file structure interface
+interface BackendFile {
+  name: string;
+  type: "file" | "folder";
+  path: string;
+  language?: string;
+  children?: BackendFile[];
+}
 
-const root = ReactDOM.createRoot(
-  document.getElementById('root') as HTMLElement
-);
+// Convert backend file structure to FileNode format
+const convertBackendFileToFileNode = (file: BackendFile): FileNode => {
+  return {
+    name: file.name,
+    type: file.type === "folder" ? "folder" : "file",
+    path: file.path,
+    language: file.language,
+    children: file.children ? file.children.map(convertBackendFileToFileNode) : undefined,
+  };
+};
 
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);`,
-      },
-    ],
-  },
-  {
-    name: "public",
-    type: "folder",
-    path: "public",
-    children: [
-      {
-        name: "index.html",
-        type: "file",
-        path: "public/index.html",
-        language: "html",
-        content: `<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Web site created using create-react-app" />
-    <title>React App</title>
-  </head>
-  <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
-  </body>
-</html>`,
-      },
-      { name: "favicon.ico", type: "file", path: "public/favicon.ico" },
-    ],
-  },
-  {
-    name: "package.json",
-    type: "file",
-    path: "package.json",
-    language: "json",
-    content: `...`,
-  },
-  {
-    name: "tailwind.config.ts",
-    type: "file",
-    path: "tailwind.config.ts",
-    language: "typescript",
-    content: `...`,
-  },
-  {
-    name: "README.md",
-    type: "file",
-    path: "README.md",
-    language: "markdown",
-    content: `# My App
+const Project = () => {
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get('id');
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
-...`,
-  },
-];
+  const [isOutputView, setIsOutputView] = useState(false);
+  const [fileTree, setFileTree] = useState<FileNode[]>([]);
+  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState(320);
+  const [explorerWidth, setExplorerWidth] = useState(180);
+  const [isResizing, setIsResizing] = useState(false);
+  const [isExplorerResizing, setIsExplorerResizing] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+  const [currentTime, setCurrentTime] = useState("00:00:00");
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
+  const [isLoading, setIsLoading] = useState(true);
+  const [fileContents, setFileContents] = useState<Map<string, string>>(new Map());
+  const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([
+    {
+      id: "1",
+      title: "Virtual Container",
+      description: "Creating a virtual container for your project.",
+      status: "pending",
+      icon: <Container className="h-5 w-5" />,
+    },
+    {
+      id: "2",
+      title: "Project Initialization",
+      description: "Initiating the project and installing dependencies.",
+      status: "pending",
+      icon: <FolderOpen className="h-5 w-5" />,
+    },
+    {
+      id: "3",
+      title: "Project Building",
+      description: "Building the project and generating files.",
+      status: "pending",
+      icon: <Hammer className="h-5 w-5" />,
+    },
+  ]);
+  const [currentLoadingStep, setCurrentLoadingStep] = useState<LoadingStep | null>(null);
+  const [progress, setProgress] = useState(0);
 
+  // API hooks
+  const { data: projectData } = useProject(projectId || "", !!projectId);
+  const { data: projectStatusData } = useProjectStatus(projectId || "", !!projectId && isLoading);
+  const { data: filesData, refetch: refetchFiles } = useListFiles(projectId || "", "", !!projectId && !isLoading);
+  const { data: selectedFileData } = useReadFile(projectId || "", selectedFilePath || "", !!projectId && !!selectedFilePath && !isLoading);
+  
+  const writeFileMutation = useWriteFile();
+  const createFileMutation = useCreateFile();
+  const deleteFileMutation = useDeleteFile();
+
+  // Helper functions
 const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
   for (const node of tree) {
     if (node.path === path) return node;
@@ -248,10 +137,7 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
   return null;
 };
 
-const findFileNodeByName = (
-  tree: FileNode[],
-  name: string
-): FileNode | null => {
+  const findFileNodeByName = (tree: FileNode[], name: string): FileNode | null => {
   for (const node of tree) {
     if (node.name === name && node.type === "file") return node;
     if (node.children) {
@@ -262,11 +148,7 @@ const findFileNodeByName = (
   return null;
 };
 
-const updateFileContent = (
-  tree: FileNode[],
-  path: string,
-  newContent: string
-): FileNode[] => {
+  const updateFileContent = (tree: FileNode[], path: string, newContent: string): FileNode[] => {
   return tree.map(node => {
     if (node.type === "file" && node.path === path) {
       return { ...node, content: newContent };
@@ -280,39 +162,93 @@ const updateFileContent = (
   });
 };
 
-const Project = () => {
-  const [isOutputView, setIsOutputView] = useState(false);
-  const [fileTree, setFileTree] = useState<FileNode[]>(initialFileTree);
-  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
-  const [sidebarWidth, setSidebarWidth] = useState(320); // Default width: 320px (w-80)
-  const [explorerWidth, setExplorerWidth] = useState(180); // Default width: 220px - fits content better
-  const [isResizing, setIsResizing] = useState(false);
-  const [isExplorerResizing, setIsExplorerResizing] = useState(false);
-  const [isDark, setIsDark] = useState(true);
-  const [currentTime, setCurrentTime] = useState("00:00:00");
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
-    new Set(["src"])
-  );
-  const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
-
   // Initialize time on client side to prevent hydration mismatch
   useEffect(() => {
     const updateTime = () => {
       setCurrentTime(new Date().toLocaleTimeString());
     };
 
-    updateTime(); // Set initial time
-    const interval = setInterval(updateTime, 1000); // Update every second
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
 
     return () => clearInterval(interval);
   }, []);
+
+  // Initialize theme on mount
+  useEffect(() => {
+    const isDarkMode = document.documentElement.classList.contains("dark");
+    setIsDark(isDarkMode);
+  }, []);
+
+  // Monitor project status and update loading steps
+  useEffect(() => {
+    if (!projectId || !isLoading) return;
+
+    const projectStatus = projectStatusData?.data?.getProjectStatus?.status;
+
+    if (projectStatus === "RUNNING") {
+      // Project is ready, stop loading
+      setLoadingSteps(prev => 
+        prev.map(step => ({ ...step, status: "completed" as const }))
+      );
+      setProgress(100);
+      setIsLoading(false);
+    } else if (projectStatus === "BUILDING") {
+      // Project is building
+      setLoadingSteps(prev => 
+        prev.map((step, index) => 
+          index < 2 ? { ...step, status: "completed" as const } : 
+          index === 2 ? { ...step, status: "loading" as const } : step
+        )
+      );
+      setProgress(66);
+      setCurrentLoadingStep(loadingSteps[2]);
+    } else if (projectStatus === "INITIALIZING") {
+      // Project is initializing
+      setLoadingSteps(prev => 
+        prev.map((step, index) => 
+          index < 1 ? { ...step, status: "completed" as const } : 
+          index === 1 ? { ...step, status: "loading" as const } : step
+        )
+      );
+      setProgress(33);
+      setCurrentLoadingStep(loadingSteps[1]);
+    } else if (projectStatus === "CREATING") {
+      // Container is being created
+      setLoadingSteps(prev => 
+        prev.map((step, index) => 
+          index === 0 ? { ...step, status: "loading" as const } : step
+        )
+      );
+      setProgress(0);
+      setCurrentLoadingStep(loadingSteps[0]);
+    }
+  }, [projectStatusData, projectId, isLoading, loadingSteps]);
+
+  // Update file tree when files data changes
+  useEffect(() => {
+    if (filesData?.data?.listFiles) {
+      const files = filesData.data.listFiles;
+      const tree = files.map(convertBackendFileToFileNode);
+      setFileTree(tree);
+    }
+  }, [filesData]);
+
+  // Update file content when selectedFileData changes
+  useEffect(() => {
+    if (selectedFileData?.data?.readFile && selectedFilePath) {
+      const fileContent = selectedFileData.data.readFile;
+      // Store content in the fileContents map
+      setFileContents(prev => new Map(prev).set(selectedFilePath, fileContent));
+    }
+  }, [selectedFileData, selectedFilePath]);
 
   // Clear deleted files after processing
   useEffect(() => {
     if (deletedFiles.size > 0) {
       const timer = setTimeout(() => {
         setDeletedFiles(new Set());
-      }, 100); // Small delay to ensure CodeEditor processes the deletions
+      }, 100);
       return () => clearTimeout(timer);
     }
   }, [deletedFiles]);
@@ -321,42 +257,58 @@ const Project = () => {
     ? findFileNode(fileTree, selectedFilePath)
     : null;
 
+  // Get the actual file content from the fileContents map
+  const selectedFileWithContent = selectedFile && selectedFilePath
+    ? { 
+        ...selectedFile, 
+        content: fileContents.get(selectedFilePath) || selectedFile.content || ""
+      }
+    : selectedFile;
+
   const handleFileSelect = (file: FileNode | null) => {
     if (!file) {
-      // Clear selected file when null is passed (all tabs closed)
       setSelectedFilePath(null);
       return;
     }
 
-    // First try to find the fileby name in the file tree
     const foundFile = findFileNodeByName(fileTree, file.name);
 
     if (foundFile && foundFile.path) {
-      // Use the found file's path
       setSelectedFilePath(foundFile.path);
     } else if (file.path) {
-      // If no file found by name, try the provided path
       setSelectedFilePath(file.path);
     } else {
-      // Last resort: use the file name as path
       setSelectedFilePath(file.name);
     }
   };
 
-  const handleSaveFile = (path: string, newContent: string) => {
-    setFileTree(prev => updateFileContent(prev, path, newContent));
+  const handleSaveFile = async (path: string, newContent: string) => {
+    if (!projectId) return;
+
+    try {
+      await writeFileMutation.mutateAsync({
+        projectId,
+        filePath: path,
+        content: newContent,
+      });
+      
+      // Update both file tree and file contents map
+      setFileTree(prev => updateFileContent(prev, path, newContent));
+      setFileContents(prev => new Map(prev).set(path, newContent));
+    } catch (error) {
+      console.error("Failed to save file:", error);
+    }
   };
 
-  // Add the rename file handler
-  const handleRenameFile = (oldPath: string, newName: string) => {
+  const handleRenameFile = async (oldPath: string, newName: string) => {
+    if (!projectId) return;
+
     console.log(`Renaming ${oldPath} to ${newName}`);
 
     const updateNodeInTree = (nodes: FileNode[]): FileNode[] => {
       return nodes.map(node => {
         if (node.path === oldPath) {
-          // Create new path by replacing the old name with new name
           const newPath = node.path?.replace(node.name, newName) || newName;
-
           return {
             ...node,
             name: newName,
@@ -364,7 +316,6 @@ const Project = () => {
           };
         }
 
-        // Recursively update children if this is a folder
         if (node.children) {
           return {
             ...node,
@@ -378,44 +329,47 @@ const Project = () => {
 
     setFileTree(prevTree => updateNodeInTree(prevTree));
 
-    // Update selected file if it was the renamed one
     if (selectedFilePath === oldPath) {
-      const newPath = selectedFilePath.replace(
-        selectedFile?.name || "",
-        newName
-      );
+      const newPath = selectedFilePath.replace(selectedFile?.name || "", newName);
       setSelectedFilePath(newPath);
     }
   };
 
-  // Add file handler
-  const handleAddFile = (parentPath: string, fileName: string) => {
+  const handleAddFile = async (parentPath: string, fileName: string) => {
+    if (!projectId) return;
+
     console.log(`Adding file ${fileName} to ${parentPath}`);
 
-    // Automatically expand the parent folder
     const newExpandedFolders = new Set(expandedFolders);
     newExpandedFolders.add(parentPath);
     setExpandedFolders(newExpandedFolders);
 
-    const addFileToTree = (nodes: FileNode[]): FileNode[] => {
-      return nodes.map(node => {
-        if (node.path === parentPath && node.type === "folder") {
+    try {
           const newFilePath = `${parentPath}/${fileName}`;
+      await createFileMutation.mutateAsync({
+        projectId,
+        filePath: newFilePath,
+        isDirectory: false,
+      });
+
           const newFile: FileNode = {
             name: fileName,
             type: "file",
             path: newFilePath,
-            language: "javascript", // Default to JavaScript
-            content: `// ${fileName}\n// Start editing here...`,
+            language: "javascript",
+            content: "", // Don't set placeholder content, let it be loaded from backend
           };
 
+      setFileTree(prevTree => {
+        const addFileToTree = (nodes: FileNode[]): FileNode[] => {
+          return nodes.map(node => {
+            if (node.path === parentPath && node.type === "folder") {
           return {
             ...node,
             children: [...(node.children || []), newFile],
           };
         }
 
-        // Recursively update children if this is a folder
         if (node.children) {
           return {
             ...node,
@@ -427,22 +381,30 @@ const Project = () => {
       });
     };
 
-    setFileTree(prevTree => addFileToTree(prevTree));
+        return addFileToTree(prevTree);
+      });
+    } catch (error) {
+      console.error("Failed to create file:", error);
+    }
   };
 
-  // Add folder handler
-  const handleAddFolder = (parentPath: string, folderName: string) => {
+  const handleAddFolder = async (parentPath: string, folderName: string) => {
+    if (!projectId) return;
+
     console.log(`Adding folder ${folderName} to ${parentPath}`);
 
-    // Automatically expand the parent folder
     const newExpandedFolders = new Set(expandedFolders);
     newExpandedFolders.add(parentPath);
     setExpandedFolders(newExpandedFolders);
 
-    const addFolderToTree = (nodes: FileNode[]): FileNode[] => {
-      return nodes.map(node => {
-        if (node.path === parentPath && node.type === "folder") {
+    try {
           const newFolderPath = `${parentPath}/${folderName}`;
+      await createFileMutation.mutateAsync({
+        projectId,
+        filePath: newFolderPath,
+        isDirectory: true,
+      });
+
           const newFolder: FileNode = {
             name: folderName,
             type: "folder",
@@ -450,13 +412,16 @@ const Project = () => {
             children: [],
           };
 
+      setFileTree(prevTree => {
+        const addFolderToTree = (nodes: FileNode[]): FileNode[] => {
+          return nodes.map(node => {
+            if (node.path === parentPath && node.type === "folder") {
           return {
             ...node,
             children: [...(node.children || []), newFolder],
           };
         }
 
-        // Recursively update children if this is a folder
         if (node.children) {
           return {
             ...node,
@@ -468,29 +433,44 @@ const Project = () => {
       });
     };
 
-    setFileTree(prevTree => addFolderToTree(prevTree));
+        return addFolderToTree(prevTree);
+      });
+    } catch (error) {
+      console.error("Failed to create folder:", error);
+    }
   };
 
-  // Delete file handler
-  const handleDeleteFile = (path: string) => {
+  const handleDeleteFile = async (path: string) => {
+    if (!projectId) return;
+
     console.log(`Deleting file/folder: ${path}`);
 
+    try {
+      await deleteFileMutation.mutateAsync({
+        projectId,
+        filePath: path,
+      });
+
+      setFileTree(prevTree => {
     const deleteFromTree = (nodes: FileNode[]): FileNode[] => {
       return nodes.filter(node => {
         if (node.path === path) {
-          return false; // Remove this node
+              return false;
         }
         if (node.children) {
           node.children = deleteFromTree(node.children);
         }
-        return true; // Keep this node
+            return true;
       });
     };
 
-    setFileTree(prevTree => deleteFromTree(prevTree));
+        return deleteFromTree(prevTree);
+      });
 
-    // Track the deleted file
     setDeletedFiles(prev => new Set([...prev, path]));
+    } catch (error) {
+      console.error("Failed to delete file:", error);
+    }
   };
 
   const toggleTheme = () => {
@@ -503,12 +483,6 @@ const Project = () => {
     }
   };
 
-  useEffect(() => {
-    // Initialize theme on mount
-    const isDarkMode = document.documentElement.classList.contains("dark");
-    setIsDark(isDarkMode);
-  }, []);
-
   // Resize handlers for sidebar
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -520,14 +494,13 @@ const Project = () => {
       if (!isResizing) return;
 
       const newWidth = e.clientX;
-      const minWidth = 250; // Static minimum width
-      const maxWidth = 1000; // Static maximum width
+      const minWidth = 250;
+      const maxWidth = 1000;
 
       if (newWidth >= minWidth && newWidth <= maxWidth) {
-        // Reduce speed by using a smaller increment
         const currentWidth = sidebarWidth;
         const diff = newWidth - currentWidth;
-        const speedFactor = 0.2; // Much slower resizing
+        const speedFactor = 0.2;
 
         setSidebarWidth(currentWidth + diff * speedFactor);
       }
@@ -538,7 +511,6 @@ const Project = () => {
   // Resize handlers for explorer
   const handleExplorerMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
-    console.log("Explorer resize handle clicked");
     setIsExplorerResizing(true);
   };
 
@@ -546,30 +518,11 @@ const Project = () => {
     (e: MouseEvent) => {
       if (!isExplorerResizing) return;
 
-      console.log(
-        "Explorer resize moving, clientX:",
-        e.clientX,
-        "sidebarWidth:",
-        sidebarWidth
-      );
-
-      // Calculate width directly from mouse position
       const newWidth = e.clientX - sidebarWidth;
-      const minWidth = 150; // Reduced minimum width for explorer
-      const maxWidth = 250; // Further reduced maximum width for explorer
-
-      console.log(
-        "Calculated newWidth:",
-        newWidth,
-        "minWidth:",
-        minWidth,
-        "maxWidth:",
-        maxWidth
-      );
+      const minWidth = 150;
+      const maxWidth = 250;
 
       if (newWidth >= minWidth && newWidth <= maxWidth) {
-        // Set width directly without speed factor for more responsive resizing
-        console.log("Setting explorer width to:", newWidth);
         setExplorerWidth(newWidth);
       }
     },
@@ -605,7 +558,116 @@ const Project = () => {
     }
   }, [isExplorerResizing, handleExplorerMouseMove, handleMouseUp]);
 
+  // Loading Screen Component
+  const LoadingScreen = () => (
+    <div
+      className={`h-screen flex flex-col items-center justify-center ${isDark ? "text-white" : "text-black"}`}
+      style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
+    >
+      {/* Logo and Title */}
+      <div className="text-center mb-12">
+        <div className="w-16 h-16 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded-2xl flex items-center justify-center mb-6 mx-auto">
+          <span className="text-white font-bold text-2xl">V</span>
+        </div>
+        <h1 className="text-3xl font-bold mb-2">VibeCoding Platform</h1>
+        <p className={`text-lg ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+          Setting up your development environment
+        </p>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="w-96 mb-8">
+        <div className="flex justify-between text-sm mb-2">
+          <span>Progress</span>
+          <span>{progress}%</span>
+        </div>
+        <div className="w-full bg-gray-700 rounded-full h-2">
+          <div
+            className="bg-gradient-to-r from-lovable-purple to-lovable-blue h-2 rounded-full transition-all duration-500 ease-out"
+            style={{ width: `${progress}%` }}
+          ></div>
+        </div>
+      </div>
+
+      {/* Loading Steps */}
+      <div className="w-96 space-y-4">
+        {loadingSteps.map((step, index) => (
+          <div
+            key={step.id}
+            className={`flex items-center space-x-4 p-4 rounded-lg transition-all duration-300 ${
+              step.status === "loading"
+                ? isDark
+                  ? "bg-gray-800 border border-lovable-purple"
+                  : "bg-gray-100 border border-lovable-purple"
+                : step.status === "completed"
+                ? isDark
+                  ? "bg-gray-800 border border-green-500"
+                  : "bg-gray-100 border border-green-500"
+                : isDark
+                ? "bg-gray-800"
+                : "bg-gray-100"
+            }`}
+          >
+            <div className="flex-shrink-0">
+              {step.status === "loading" ? (
+                <Loader2 className="h-5 w-5 text-lovable-purple animate-spin" />
+              ) : step.status === "completed" ? (
+                <CheckCircle className="h-5 w-5 text-green-500" />
+              ) : (
+                <Circle className="h-5 w-5 text-gray-500" />
+              )}
+            </div>
+            <div className="flex-1">
+              <h3 className={`font-medium ${
+                step.status === "loading" 
+                  ? "text-lovable-purple" 
+                  : step.status === "completed"
+                  ? "text-green-500"
+                  : isDark ? "text-gray-400" : "text-gray-600"
+              }`}>
+                {step.title}
+              </h3>
+              <p className={`text-sm ${
+                step.status === "loading"
+                  ? "text-lovable-purple"
+                  : step.status === "completed"
+                  ? "text-green-400"
+                  : isDark ? "text-gray-500" : "text-gray-500"
+              }`}>
+                {step.description}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Current Step Indicator */}
+      {currentLoadingStep && (
+        <div className="mt-8 text-center">
+          <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+            Currently: {currentLoadingStep.title}
+          </p>
+        </div>
+      )}
+
+      {/* Loading Animation */}
+      <div className="mt-12">
+        <div className="flex space-x-2">
+          <div className="w-2 h-2 bg-lovable-purple rounded-full animate-bounce"></div>
+          <div className="w-2 h-2 bg-lovable-pink rounded-full animate-bounce" style={{ animationDelay: "0.1s" }}></div>
+          <div className="w-2 h-2 bg-lovable-blue rounded-full animate-bounce" style={{ animationDelay: "0.2s" }}></div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Show loading if no project ID or still loading
+  if (!projectId || isLoading) {
+    return <LoadingScreen />;
+  }
+
   return (
+    <>
     <div
       className={`h-screen flex flex-col ${isDark ? "text-white" : "text-black"}`}
       style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
@@ -631,7 +693,7 @@ const Project = () => {
               <span
                 className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
               >
-                VibeCoding Platform
+                  {projectData?.data?.getProject?.name || "VibeCoding Platform"}
               </span>
             </div>
           </div>
@@ -762,7 +824,7 @@ const Project = () => {
           {/* Code Editor / Output */}
           <div className="flex-1">
             <CodeEditor
-              selectedFile={selectedFile}
+              selectedFile={selectedFileWithContent}
               isOutputView={isOutputView}
               onSaveFile={handleSaveFile}
               onFileSelect={handleFileSelect}
@@ -796,6 +858,7 @@ const Project = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 
