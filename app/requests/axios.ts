@@ -29,3 +29,31 @@ client.interceptors.request.use(
     return Promise.reject(error);
   }
 );
+
+export const backendClient = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5050',
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  },
+  withCredentials: true,
+});
+
+// Add request interceptor to handle auth tokens
+backendClient.interceptors.request.use(
+  config => {
+    // Check if we're on the client side before accessing document
+    const token = document?.cookie
+      ?.split("; ")
+      ?.find(row => row.startsWith("auth="))
+      ?.split("=")[1];
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  error => {
+    return Promise.reject(error);
+  }
+);
