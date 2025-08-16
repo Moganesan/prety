@@ -80,8 +80,17 @@ const CodeEditor = ({
   const editorViewRef = useRef<EditorView | null>(null);
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isTypingRef = useRef(false);
+  const currentLanguageRef = useRef<string>("");
 
   const [isDark, setIsDark] = useState(false);
+
+  // Helper function to determine if content is dirty (has unsaved changes)
+  const isContentDirty = (
+    currentContent: string,
+    originalContent: string
+  ): boolean => {
+    return currentContent !== originalContent;
+  };
 
   // Check if dark mode is active
   useEffect(() => {
@@ -375,6 +384,26 @@ const CodeEditor = ({
     });
 
     editorViewRef.current = view;
+    currentLanguageRef.current = language;
+  };
+
+  // Update existing editor content
+  const updateEditorContent = (content: string) => {
+    if (editorViewRef.current) {
+      const currentContent = editorViewRef.current.state.doc.toString();
+
+      // Only update if content is different
+      if (currentContent !== content) {
+        const transaction = editorViewRef.current.state.update({
+          changes: {
+            from: 0,
+            to: currentContent.length,
+            insert: content,
+          },
+        });
+        editorViewRef.current.dispatch(transaction);
+      }
+    }
   };
 
   // Open a new tab when a file is selected
@@ -385,11 +414,51 @@ const CodeEditor = ({
             name: selectedFile.name,
             path: selectedFile.path,
             type: selectedFile.type,
+            isLoading: selectedFile.isLoading,
+            contentLength: selectedFile.content?.length || 0,
           }
         : null,
       openTabsCount: openTabs.length,
       activeTabId,
     });
+
+    // Save current editor content before processing new file selection
+    if (activeTabId && editorViewRef.current && selectedFile) {
+      const currentEditorContent = editorViewRef.current.state.doc.toString();
+      const currentTab = openTabs.find(tab => tab.id === activeTabId);
+
+      if (currentTab && currentEditorContent !== currentTab.content) {
+        // Only mark as dirty if the content is actually different from the original
+        const isDirty = isContentDirty(
+          currentEditorContent,
+          currentTab.originalContent
+        );
+
+        console.log("Saving current editor content before file selection:", {
+          tabId: activeTabId,
+          tabName: currentTab.name,
+          currentTabContentLength: currentTab.content.length,
+          editorContentLength: currentEditorContent.length,
+          isDirty,
+          differsFromOriginal:
+            currentEditorContent !== currentTab.originalContent,
+          originalContentLength: currentTab.originalContent.length,
+        });
+
+        setOpenTabs(prev =>
+          prev.map(tab => {
+            if (tab.id === activeTabId) {
+              return {
+                ...tab,
+                content: currentEditorContent,
+                isDirty,
+              };
+            }
+            return tab;
+          })
+        );
+      }
+    }
 
     if (selectedFile && selectedFile.type === "file") {
       const tabId = selectedFile.path || selectedFile.name; // Use path as unique identifier
@@ -421,8 +490,8 @@ const CodeEditor = ({
           name: selectedFile.name,
           content: content,
           language: language,
-          isDirty: false,
-          originalContent: content,
+          isDirty: false, // New tabs start as clean since content comes from server
+          originalContent: content, // Original content matches server content
         };
 
         setOpenTabs(prev => [...prev, newTab]);
@@ -431,8 +500,7 @@ const CodeEditor = ({
         setActiveTabId(tabId);
         console.log("New tab created and activated:", tabId);
       } else {
-        // Only update existing tab content if it's a different file or if the content is actually different
-        // and not just a local edit (check if the content is significantly different)
+        // For existing tabs, we need to be more careful about content updates
         const currentTabContent = existingTab.content;
         const newFileContent = selectedFile.content || "";
 
@@ -442,22 +510,34 @@ const CodeEditor = ({
           newContentLength: newFileContent.length,
           contentChanged: newFileContent !== currentTabContent,
           isOriginalContent: newFileContent !== existingTab.originalContent,
+          hasNewContent: newFileContent.length > 0,
+          currentTabEmpty: currentTabContent.length === 0,
+          isLoading: selectedFile.isLoading,
         });
 
-        // Only update if the content is actually different and it's not just a local edit
+        // Only update content if:
+        // 1. We have new content from the API AND
+        // 2. The current tab is empty (first load) OR we're loading fresh content AND content is different
         if (
-          newFileContent !== currentTabContent &&
-          newFileContent !== existingTab.originalContent
+          newFileContent.length > 0 &&
+          (currentTabContent.length === 0 ||
+            (selectedFile.isLoading === false &&
+              newFileContent !== currentTabContent))
         ) {
-          console.log("Updating existing tab content");
+          console.log(
+            "Updating existing tab content with new content from API"
+          );
+
+          // When loading content from server, always reset dirty state to false
+          // since this represents the "saved" state from the backend
           setOpenTabs(prev =>
             prev.map(tab => {
               if (tab.id === tabId) {
                 return {
                   ...tab,
                   content: newFileContent,
-                  originalContent: newFileContent,
-                  isDirty: false,
+                  originalContent: newFileContent, // Update original content to match server
+                  isDirty: false, // Reset dirty state since this is from server
                 };
               }
               return tab;
@@ -473,7 +553,12 @@ const CodeEditor = ({
       console.log("No file selected, clearing active tab");
       setActiveTabId(null);
     }
-  }, [selectedFile?.path, selectedFile?.name, selectedFile?.content]); // Include content in dependencies
+  }, [
+    selectedFile?.path,
+    selectedFile?.name,
+    selectedFile?.content,
+    selectedFile?.isLoading,
+  ]); // Include content and loading state in dependencies
 
   // Add function to handle file renames in tabs
   const handleFileRename = (oldPath: string, newName: string) => {
@@ -576,26 +661,49 @@ const CodeEditor = ({
         const currentEditorContent = editorViewRef.current.state.doc.toString();
         const currentTab = openTabs.find(tab => tab.id === activeTabId);
 
-        if (currentTab && currentEditorContent !== currentTab.content) {
+        if (currentTab) {
+          // Only mark as dirty if the content is actually different from the original
+          const isDirty = isContentDirty(
+            currentEditorContent,
+            currentTab.originalContent
+          );
+
           console.log("Saving current tab content before switching:", {
             tabId: activeTabId,
             tabName: currentTab.name,
-            contentLength: currentEditorContent.length,
+            currentTabContentLength: currentTab.content.length,
+            editorContentLength: currentEditorContent.length,
+            contentChanged: currentEditorContent !== currentTab.content,
+            isDirty,
+            differsFromOriginal:
+              currentEditorContent !== currentTab.originalContent,
+            originalContentLength: currentTab.originalContent.length,
           });
 
-          // Update the current tab's content before switching
-          setOpenTabs(prev =>
-            prev.map(tab => {
-              if (tab.id === activeTabId) {
-                return {
-                  ...tab,
-                  content: currentEditorContent,
-                  isDirty: currentEditorContent !== tab.originalContent,
-                };
-              }
-              return tab;
-            })
-          );
+          // Only update if content actually changed
+          if (currentEditorContent !== currentTab.content) {
+            console.log("Content changed, updating tab:", {
+              tabId: activeTabId,
+              tabName: currentTab.name,
+              isDirty,
+              contentChanged: true,
+            });
+
+            setOpenTabs(prev =>
+              prev.map(tab => {
+                if (tab.id === activeTabId) {
+                  return {
+                    ...tab,
+                    content: currentEditorContent,
+                    isDirty,
+                  };
+                }
+                return tab;
+              })
+            );
+          } else {
+            console.log("No content change detected, skipping tab update");
+          }
         }
       }
 
@@ -610,7 +718,6 @@ const CodeEditor = ({
           tabName: tab.name,
           contentLength: tab.content.length,
         });
-
 
         const fileNode: FileNode = {
           name: tab.name,
@@ -641,52 +748,73 @@ const CodeEditor = ({
             name: activeTab.name,
             language: activeTab.language,
             contentLength: activeTab.content.length,
+            contentPreview: activeTab.content.substring(0, 50) + "...",
+            hasContent: activeTab.content.length > 0,
           }
         : null,
       hasEditorRef: !!editorRef.current,
       hasEditorView: !!editorViewRef.current,
       isTyping: isTypingRef.current,
+      selectedFileLoading: selectedFile?.isLoading,
     });
 
     if (activeTab && editorRef.current) {
-      // Only recreate editor if it doesn't exist or if the language changed
+      // Only create new editor if it doesn't exist or if the language changed
       if (!editorViewRef.current) {
         console.log("Creating new editor for tab:", activeTab.name);
         createEditor(activeTab.content, activeTab.language);
       } else {
-        // Always update content when switching tabs to ensure correct content is loaded
-        const currentContent = editorViewRef.current.state.doc.toString();
+        // Check if language changed - if so, recreate editor
+        const needsLanguageChange =
+          currentLanguageRef.current !== activeTab.language;
 
-        console.log("Checking editor content update:", {
-          tabName: activeTab.name,
-          currentLength: currentContent.length,
-          tabContentLength: activeTab.content.length,
-          contentMatches: currentContent === activeTab.content,
-          isTyping: isTypingRef.current,
-        });
-
-        // Update content if it's different and user is not actively typing
-        if (currentContent !== activeTab.content && !isTypingRef.current) {
-          console.log("Updating editor content for tab:", activeTab.name);
-
-          const transaction = editorViewRef.current.state.update({
-            changes: {
-              from: 0,
-              to: currentContent.length,
-              insert: activeTab.content,
-            },
-          });
-          editorViewRef.current.dispatch(transaction);
-        } else if (isTypingRef.current) {
+        if (needsLanguageChange) {
           console.log(
-            "User is typing, skipping editor update for tab:",
+            "Language changed, recreating editor for tab:",
             activeTab.name
           );
+          createEditor(activeTab.content, activeTab.language);
+          currentLanguageRef.current = activeTab.language;
         } else {
-          console.log(
-            "Editor content already matches tab content for:",
-            activeTab.name
-          );
+          // Update content if it's different and user is not actively typing
+          const currentContent = editorViewRef.current.state.doc.toString();
+
+          console.log("Checking editor content update:", {
+            tabName: activeTab.name,
+            currentLength: currentContent.length,
+            tabContentLength: activeTab.content.length,
+            contentMatches: currentContent === activeTab.content,
+            isTyping: isTypingRef.current,
+            hasContent: activeTab.content.length > 0,
+          });
+
+          // Only update if:
+          // 1. Content is different AND
+          // 2. User is not typing AND
+          // 3. Tab has content (not empty)
+          if (
+            currentContent !== activeTab.content &&
+            !isTypingRef.current &&
+            activeTab.content.length > 0
+          ) {
+            console.log("Updating editor content for tab:", activeTab.name);
+            updateEditorContent(activeTab.content);
+          } else if (isTypingRef.current) {
+            console.log(
+              "User is typing, skipping editor update for tab:",
+              activeTab.name
+            );
+          } else if (activeTab.content.length === 0) {
+            console.log(
+              "Tab has no content, skipping editor update for:",
+              activeTab.name
+            );
+          } else {
+            console.log(
+              "Editor content already matches tab content for:",
+              activeTab.name
+            );
+          }
         }
       }
     } else if (!activeTab && editorViewRef.current) {
@@ -694,12 +822,12 @@ const CodeEditor = ({
       editorViewRef.current.destroy();
       editorViewRef.current = null;
     }
-  }, [activeTab?.id, activeTab?.language]); // Remove content from dependencies to prevent loops
+  }, [activeTab?.id, activeTab?.language, activeTab?.content]); // Include content to update editor when content changes
 
   // Handle theme changes separately
   useEffect(() => {
     if (activeTab && editorRef.current && editorViewRef.current) {
-      // Recreate editor when theme changes
+      // Recreate editor when theme changes to apply new theme
       createEditor(activeTab.content, activeTab.language);
     }
   }, [isDark]);
@@ -775,11 +903,18 @@ const CodeEditor = ({
           return prev; // No change needed
         }
 
+        // Only mark as dirty if the new content is different from the original content
+        // AND the user has actually made changes (not just loading from server)
+        const isDirty = isContentDirty(newContent, tab.originalContent);
+
         console.log("Updating tab content:", {
           tabName: tab.name,
           oldContentLength: tab.content.length,
           newContentLength: newContent.length,
-          isDirty: newContent !== tab.originalContent,
+          isDirty,
+          contentChanged: tab.content !== newContent,
+          originalContentLength: tab.originalContent.length,
+          differsFromOriginal: newContent !== tab.originalContent,
         });
 
         return prev.map(tab => {
@@ -787,7 +922,7 @@ const CodeEditor = ({
             return {
               ...tab,
               content: newContent,
-              isDirty: newContent !== tab.originalContent,
+              isDirty,
             };
           }
           return tab;
@@ -941,14 +1076,7 @@ const CodeEditor = ({
           updateTabContent(tabId, formattedCode);
 
           // Update editor content
-          const transaction = editorViewRef.current.state.update({
-            changes: {
-              from: 0,
-              to: editorViewRef.current.state.doc.length,
-              insert: formattedCode,
-            },
-          });
-          editorViewRef.current.dispatch(transaction);
+          updateEditorContent(formattedCode);
         } catch (error) {
           console.error("Formatting failed:", error);
         }
@@ -1106,63 +1234,81 @@ const CodeEditor = ({
         className="flex-1 relative"
         style={{ minHeight: 0, height: "calc(100vh - 120px)" }}
       >
-        {selectedFile && selectedFile.type === "file" && activeTab ? (
-          selectedFile.isLoading ? (
-            <div
-              className={`flex items-center justify-center h-full ${isDark ? "text-gray-400" : "text-gray-600"}`}
-            >
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-lovable-purple mx-auto mb-4"></div>
-                <p
-                  className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+        {(() => {
+          console.log("Editor render condition:", {
+            hasSelectedFile: !!selectedFile,
+            selectedFileType: selectedFile?.type,
+            hasActiveTab: !!activeTab,
+            selectedFileLoading: selectedFile?.isLoading,
+            activeTabContentLength: activeTab?.content?.length || 0,
+            shouldShowLoading: selectedFile?.isLoading,
+            shouldShowEditor: !selectedFile?.isLoading,
+          });
+
+          if (selectedFile && selectedFile.type === "file" && activeTab) {
+            if (selectedFile.isLoading) {
+              return (
+                <div
+                  className={`flex items-center justify-center h-full ${isDark ? "text-gray-400" : "text-gray-600"}`}
                 >
-                  Loading file content...
-                </p>
-                <p
-                  className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
-                >
-                  Please wait while we fetch the file
-                </p>
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-lovable-purple mx-auto mb-4"></div>
+                    <p
+                      className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                    >
+                      Loading file content...
+                    </p>
+                    <p
+                      className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                    >
+                      Please wait while we fetch the file
+                    </p>
+                  </div>
+                </div>
+              );
+            } else {
+              return (
+                <div
+                  ref={editorRef}
+                  className="h-full w-full"
+                  style={{
+                    height: "100%",
+                    width: "100%",
+                    minHeight: 0,
+                    overflow: "hidden",
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                  }}
+                />
+              );
+            }
+          } else {
+            return (
+              <div
+                className={`flex items-center justify-center h-full ${isDark ? "text-gray-400" : "text-gray-600"}`}
+              >
+                <div className="text-center">
+                  <FileText
+                    className={`h-12 w-12 mx-auto mb-4 ${isDark ? "opacity-30" : "opacity-50"}`}
+                  />
+                  <p
+                    className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                  >
+                    No file selected
+                  </p>
+                  <p
+                    className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                  >
+                    Select a file from the explorer to start editing
+                  </p>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div
-              ref={editorRef}
-              className="h-full w-full"
-              style={{
-                height: "100%",
-                width: "100%",
-                minHeight: 0,
-                overflow: "hidden",
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-              }}
-            />
-          )
-        ) : (
-          <div
-            className={`flex items-center justify-center h-full ${isDark ? "text-gray-400" : "text-gray-600"}`}
-          >
-            <div className="text-center">
-              <FileText
-                className={`h-12 w-12 mx-auto mb-4 ${isDark ? "opacity-30" : "opacity-50"}`}
-              />
-              <p
-                className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
-              >
-                No file selected
-              </p>
-              <p
-                className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
-              >
-                Select a file from the explorer to start editing
-              </p>
-            </div>
-          </div>
-        )}
+            );
+          }
+        })()}
       </div>
 
       {/* Status Bar */}

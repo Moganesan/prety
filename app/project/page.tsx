@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import {
@@ -92,9 +92,7 @@ const Project = () => {
   );
   const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
-  const [fileContents, setFileContents] = useState<Map<string, string>>(
-    new Map()
-  );
+
   const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([
     {
       id: "1",
@@ -265,7 +263,7 @@ const Project = () => {
     }
   }, [filesData]);
 
-  // Update file content when selectedFileData changes
+  // Log when file content is loaded
   useEffect(() => {
     if (selectedFileData?.data?.readFile && selectedFilePath) {
       const fileContent = selectedFileData.data.readFile;
@@ -273,20 +271,18 @@ const Project = () => {
         `File content loaded for ${selectedFilePath}:`,
         fileContent ? `${fileContent.length} characters` : "empty"
       );
-      // Store content in the fileContents map
-      setFileContents(prev => new Map(prev).set(selectedFilePath, fileContent));
     }
-  }, [selectedFileData, selectedFilePath]);
+  }, [selectedFileData?.data?.readFile, selectedFilePath]);
 
   // Ensure file content is loaded when selectedFilePath changes
   useEffect(() => {
-    if (selectedFilePath && !fileContents.has(selectedFilePath)) {
+    if (selectedFilePath) {
       console.log(
-        `File content not found in cache for ${selectedFilePath}, triggering refetch`
+        `File content will be loaded for ${selectedFilePath} via useReadFile hook`
       );
       // The useReadFile hook will automatically refetch when selectedFilePath changes
     }
-  }, [selectedFilePath, fileContents]);
+  }, [selectedFilePath, selectedFileData?.data?.readFile]);
 
   // Clear deleted files after processing
   useEffect(() => {
@@ -302,36 +298,83 @@ const Project = () => {
     ? findFileNode(fileTree, selectedFilePath)
     : null;
 
-  // Get the actual file content from the fileContents map
-  const selectedFileWithContent: (FileNode & { isLoading?: boolean }) | null =
-    selectedFile && selectedFilePath
-      ? {
-          ...selectedFile,
-          content:
-            fileContents.get(selectedFilePath) || selectedFile.content || "",
-          isLoading: fileContentLoading, // Add loading state
-        }
-      : selectedFile;
+  // Create file object with content for CodeEditor
+  const getFileWithContent = useMemo(() => {
+    console.log("getFileWithContent called:", {
+      hasSelectedFile: !!selectedFile,
+      hasFileData: !!selectedFileData?.data?.readFile,
+      selectedFilePath,
+      fileContentLoading,
+      selectedFileData: selectedFileData?.data?.readFile
+        ? "has content"
+        : "no content",
+    });
+
+    // If we have a selected file but no content yet, return the file with loading state
+    if (selectedFile && !selectedFileData?.data?.readFile) {
+      console.log("getFileWithContent returning file with loading state");
+      return {
+        name: selectedFile.name,
+        path: selectedFile.path,
+        type: selectedFile.type,
+        children: selectedFile.children || [],
+        language: selectedFile.language || "",
+        content: "", // Empty content while loading
+        isLoading: true,
+      };
+    }
+
+    // If we have both file and content, return the complete file
+    if (selectedFile && selectedFileData?.data?.readFile) {
+      const fileWithContent = {
+        name: selectedFile.name,
+        path: selectedFile.path,
+        type: selectedFile.type,
+        children: selectedFile.children || [],
+        language: selectedFile.language || "",
+        content: selectedFileData.data.readFile,
+        isLoading: false,
+      };
+
+      console.log("getFileWithContent returning complete file:", {
+        name: fileWithContent.name,
+        path: fileWithContent.path,
+        contentLength: fileWithContent.content.length,
+      });
+
+      return fileWithContent;
+    }
+
+    console.log("getFileWithContent returning null");
+    return null;
+  }, [
+    selectedFile,
+    selectedFileData?.data?.readFile,
+    selectedFilePath,
+    fileContentLoading,
+  ]);
 
   // Debug logging for file selection
   useEffect(() => {
-    console.log("File selection state updated:", {
-      selectedFilePath,
-      selectedFile: selectedFile
-        ? { name: selectedFile.name, path: selectedFile.path }
-        : null,
-      selectedFileWithContent: selectedFileWithContent
-        ? {
-            name: selectedFileWithContent.name,
-            path: selectedFileWithContent.path,
-            contentLength: selectedFileWithContent.content?.length || 0,
-            isLoading: selectedFileWithContent.isLoading,
-          }
-        : null,
-      fileContentLoading,
-      fileContentsSize: fileContents.size,
-    });
-  }, [selectedFilePath, selectedFile]);
+    if (
+      selectedFilePath &&
+      !fileContentLoading &&
+      selectedFileData?.data?.readFile
+    ) {
+      console.log("File selection updated:", {
+        path: selectedFilePath,
+        name: selectedFile?.name,
+        contentLoaded: !!selectedFileData?.data?.readFile,
+        contentLength: selectedFileData?.data?.readFile?.length || 0,
+        isLoading: fileContentLoading,
+      });
+    }
+  }, [
+    selectedFilePath,
+    selectedFile,
+    fileContentLoading,
+    selectedFileData?.data?.readFile,
+  ]);
 
   const handleFileSelect = (file: FileNode | null) => {
     console.log("handleFileSelect called:", {
@@ -408,9 +451,8 @@ const Project = () => {
 
       console.log(`File saved successfully: ${path}`, result);
 
-      // Update both file tree and file contents map
+      // Update file tree
       setFileTree(prev => updateFileContent(prev, path, newContent));
-      setFileContents(prev => new Map(prev).set(path, newContent));
     } catch (error) {
       console.error("Failed to save file:", error);
       // You could add a toast notification here for better UX
@@ -973,7 +1015,7 @@ const Project = () => {
             {/* Code Editor / Output */}
             <div className="flex-1">
               <CodeEditor
-                selectedFile={selectedFileWithContent}
+                selectedFile={getFileWithContent}
                 isOutputView={isOutputView}
                 onSaveFile={handleSaveFile}
                 onFileSelect={handleFileSelect}
