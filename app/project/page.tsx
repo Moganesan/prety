@@ -23,15 +23,15 @@ import {
 import Chatbot from "@/app/components/Chatbot";
 import FileExplorer from "@/app/components/FileExplorer";
 import CodeEditor from "@/app/components/CodeEditor";
-import { 
-  useProject, 
-  useProjectStatus, 
+import {
+  useProject,
+  useProjectStatus,
   useListFiles,
   useReadFile,
   useWriteFile,
   useCreateFile,
   useDeleteFile,
-  FileInfo
+  FileInfo,
 } from "@/app/hooks/useProject";
 
 interface FileNode {
@@ -68,13 +68,15 @@ const convertBackendFileToFileNode = (file: BackendFile): FileNode => {
     type: file.type === "folder" ? "folder" : "file",
     path: file.path,
     language: file.language,
-    children: file.children ? file.children.map(convertBackendFileToFileNode) : undefined,
+    children: file.children
+      ? file.children.map(convertBackendFileToFileNode)
+      : undefined,
   };
 };
 
 const Project = () => {
   const searchParams = useSearchParams();
-  const projectId = searchParams.get('id');
+  const projectId = searchParams.get("id");
 
   const [isOutputView, setIsOutputView] = useState(false);
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
@@ -85,10 +87,14 @@ const Project = () => {
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
+    new Set()
+  );
   const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
-  const [fileContents, setFileContents] = useState<Map<string, string>>(new Map());
+  const [fileContents, setFileContents] = useState<Map<string, string>>(
+    new Map()
+  );
   const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([
     {
       id: "1",
@@ -112,55 +118,74 @@ const Project = () => {
       icon: <Hammer className="h-5 w-5" />,
     },
   ]);
-  const [currentLoadingStep, setCurrentLoadingStep] = useState<LoadingStep | null>(null);
+  const [currentLoadingStep, setCurrentLoadingStep] =
+    useState<LoadingStep | null>(null);
   const [progress, setProgress] = useState(0);
 
   // API hooks
   const { data: projectData } = useProject(projectId || "", !!projectId);
-  const { data: projectStatusData } = useProjectStatus(projectId || "", !!projectId && isLoading);
-  const { data: filesData, refetch: refetchFiles } = useListFiles(projectId || "", "", !!projectId && !isLoading);
-  const { data: selectedFileData } = useReadFile(projectId || "", selectedFilePath || "", !!projectId && !!selectedFilePath && !isLoading);
-  
+  const { data: projectStatusData } = useProjectStatus(
+    projectId || "",
+    !!projectId && isLoading
+  );
+  const {
+    data: filesData,
+    refetch: refetchFiles,
+    isLoading: filesLoading,
+  } = useListFiles(projectId || "", "", !!projectId && !isLoading);
+  const { data: selectedFileData, isLoading: fileContentLoading } = useReadFile(
+    projectId || "",
+    selectedFilePath || "",
+    !!projectId && !!selectedFilePath && !isLoading
+  );
+
   const writeFileMutation = useWriteFile();
   const createFileMutation = useCreateFile();
   const deleteFileMutation = useDeleteFile();
 
   // Helper functions
-const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
-  for (const node of tree) {
-    if (node.path === path) return node;
-    if (node.children) {
-      const found = findFileNode(node.children, path);
-      if (found) return found;
+  const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
+    for (const node of tree) {
+      if (node.path === path) return node;
+      if (node.children) {
+        const found = findFileNode(node.children, path);
+        if (found) return found;
+      }
     }
-  }
-  return null;
-};
+    return null;
+  };
 
-  const findFileNodeByName = (tree: FileNode[], name: string): FileNode | null => {
-  for (const node of tree) {
-    if (node.name === name && node.type === "file") return node;
-    if (node.children) {
-      const found = findFileNodeByName(node.children, name);
-      if (found) return found;
+  const findFileNodeByName = (
+    tree: FileNode[],
+    name: string
+  ): FileNode | null => {
+    for (const node of tree) {
+      if (node.name === name && node.type === "file") return node;
+      if (node.children) {
+        const found = findFileNodeByName(node.children, name);
+        if (found) return found;
+      }
     }
-  }
-  return null;
-};
+    return null;
+  };
 
-  const updateFileContent = (tree: FileNode[], path: string, newContent: string): FileNode[] => {
-  return tree.map(node => {
-    if (node.type === "file" && node.path === path) {
-      return { ...node, content: newContent };
-    } else if (node.children) {
-      return {
-        ...node,
-        children: updateFileContent(node.children, path, newContent),
-      };
-    }
-    return node;
-  });
-};
+  const updateFileContent = (
+    tree: FileNode[],
+    path: string,
+    newContent: string
+  ): FileNode[] => {
+    return tree.map(node => {
+      if (node.type === "file" && node.path === path) {
+        return { ...node, content: newContent };
+      } else if (node.children) {
+        return {
+          ...node,
+          children: updateFileContent(node.children, path, newContent),
+        };
+      }
+      return node;
+    });
+  };
 
   // Initialize time on client side to prevent hydration mismatch
   useEffect(() => {
@@ -188,35 +213,41 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
 
     if (projectStatus === "RUNNING") {
       // Project is ready, stop loading
-      setLoadingSteps(prev => 
+      setLoadingSteps(prev =>
         prev.map(step => ({ ...step, status: "completed" as const }))
       );
       setProgress(100);
       setIsLoading(false);
     } else if (projectStatus === "BUILDING") {
       // Project is building
-      setLoadingSteps(prev => 
-        prev.map((step, index) => 
-          index < 2 ? { ...step, status: "completed" as const } : 
-          index === 2 ? { ...step, status: "loading" as const } : step
+      setLoadingSteps(prev =>
+        prev.map((step, index) =>
+          index < 2
+            ? { ...step, status: "completed" as const }
+            : index === 2
+              ? { ...step, status: "loading" as const }
+              : step
         )
       );
       setProgress(66);
       setCurrentLoadingStep(loadingSteps[2]);
     } else if (projectStatus === "INITIALIZING") {
       // Project is initializing
-      setLoadingSteps(prev => 
-        prev.map((step, index) => 
-          index < 1 ? { ...step, status: "completed" as const } : 
-          index === 1 ? { ...step, status: "loading" as const } : step
+      setLoadingSteps(prev =>
+        prev.map((step, index) =>
+          index < 1
+            ? { ...step, status: "completed" as const }
+            : index === 1
+              ? { ...step, status: "loading" as const }
+              : step
         )
       );
       setProgress(33);
       setCurrentLoadingStep(loadingSteps[1]);
     } else if (projectStatus === "CREATING") {
       // Container is being created
-      setLoadingSteps(prev => 
-        prev.map((step, index) => 
+      setLoadingSteps(prev =>
+        prev.map((step, index) =>
           index === 0 ? { ...step, status: "loading" as const } : step
         )
       );
@@ -238,10 +269,24 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
   useEffect(() => {
     if (selectedFileData?.data?.readFile && selectedFilePath) {
       const fileContent = selectedFileData.data.readFile;
+      console.log(
+        `File content loaded for ${selectedFilePath}:`,
+        fileContent ? `${fileContent.length} characters` : "empty"
+      );
       // Store content in the fileContents map
       setFileContents(prev => new Map(prev).set(selectedFilePath, fileContent));
     }
   }, [selectedFileData, selectedFilePath]);
+
+  // Ensure file content is loaded when selectedFilePath changes
+  useEffect(() => {
+    if (selectedFilePath && !fileContents.has(selectedFilePath)) {
+      console.log(
+        `File content not found in cache for ${selectedFilePath}, triggering refetch`
+      );
+      // The useReadFile hook will automatically refetch when selectedFilePath changes
+    }
+  }, [selectedFilePath, fileContents]);
 
   // Clear deleted files after processing
   useEffect(() => {
@@ -258,45 +303,129 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
     : null;
 
   // Get the actual file content from the fileContents map
-  const selectedFileWithContent = selectedFile && selectedFilePath
-    ? { 
-        ...selectedFile, 
-        content: fileContents.get(selectedFilePath) || selectedFile.content || ""
-      }
-    : selectedFile;
+  const selectedFileWithContent: (FileNode & { isLoading?: boolean }) | null =
+    selectedFile && selectedFilePath
+      ? {
+          ...selectedFile,
+          content:
+            fileContents.get(selectedFilePath) || selectedFile.content || "",
+          isLoading: fileContentLoading, // Add loading state
+        }
+      : selectedFile;
+
+  // Debug logging for file selection
+  useEffect(() => {
+    console.log("File selection state updated:", {
+      selectedFilePath,
+      selectedFile: selectedFile
+        ? { name: selectedFile.name, path: selectedFile.path }
+        : null,
+      selectedFileWithContent: selectedFileWithContent
+        ? {
+            name: selectedFileWithContent.name,
+            path: selectedFileWithContent.path,
+            contentLength: selectedFileWithContent.content?.length || 0,
+            isLoading: selectedFileWithContent.isLoading,
+          }
+        : null,
+      fileContentLoading,
+      fileContentsSize: fileContents.size,
+    });
+  }, [selectedFilePath, selectedFile]);
 
   const handleFileSelect = (file: FileNode | null) => {
+    console.log("handleFileSelect called:", {
+      file: file ? { name: file.name, path: file.path, type: file.type } : null,
+      currentSelectedFilePath: selectedFilePath,
+      fileTreeLength: fileTree.length,
+    });
+
     if (!file) {
+      console.log("Clearing selected file");
       setSelectedFilePath(null);
       return;
     }
 
-    const foundFile = findFileNodeByName(fileTree, file.name);
+    // First try to find the file by path if available
+    let targetPath = file.path;
 
-    if (foundFile && foundFile.path) {
-      setSelectedFilePath(foundFile.path);
-    } else if (file.path) {
-      setSelectedFilePath(file.path);
+    if (!targetPath) {
+      // If no path, try to find by name in the file tree
+      const foundFile = findFileNodeByName(fileTree, file.name);
+      if (foundFile && foundFile.path) {
+        targetPath = foundFile.path;
+        console.log("Found file by name:", {
+          name: file.name,
+          path: targetPath,
+        });
+      } else {
+        // Fallback to using the name as path
+        targetPath = file.name;
+        console.log("Using name as path:", targetPath);
+      }
+    }
+
+    // Only update if the path is actually different
+    if (targetPath !== selectedFilePath) {
+      console.log("Setting new selected file path:", {
+        from: selectedFilePath,
+        to: targetPath,
+      });
+      setSelectedFilePath(targetPath);
     } else {
-      setSelectedFilePath(file.name);
+      console.log("File path unchanged, skipping update");
     }
   };
 
   const handleSaveFile = async (path: string, newContent: string) => {
-    if (!projectId) return;
+    if (!projectId) {
+      console.error("No project ID available for saving file");
+      return;
+    }
+
+    // Validate content before sending
+    if (!newContent || newContent.trim() === "") {
+      console.error("Cannot save empty content for file:", path);
+      return;
+    }
 
     try {
-      await writeFileMutation.mutateAsync({
+      console.log(`Saving file: ${path}`, {
+        projectId,
+        filePath: path,
+        contentLength: newContent.length,
+        contentPreview:
+          newContent.substring(0, 100) + (newContent.length > 100 ? "..." : ""),
+        isContentEmpty: !newContent || newContent.trim() === "",
+        contentType: typeof newContent,
+      });
+
+      const result = await writeFileMutation.mutateAsync({
         projectId,
         filePath: path,
         content: newContent,
       });
-      
+
+      console.log(`File saved successfully: ${path}`, result);
+
       // Update both file tree and file contents map
       setFileTree(prev => updateFileContent(prev, path, newContent));
       setFileContents(prev => new Map(prev).set(path, newContent));
     } catch (error) {
       console.error("Failed to save file:", error);
+      // You could add a toast notification here for better UX
+      // For now, let's show a more detailed error
+      if (error instanceof Error) {
+        console.error("Error details:", error.message);
+      }
+
+      // Log the actual request that was sent
+      console.error("Request details:", {
+        projectId,
+        filePath: path,
+        contentLength: newContent?.length,
+        contentPreview: newContent?.substring(0, 50),
+      });
     }
   };
 
@@ -330,7 +459,10 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
     setFileTree(prevTree => updateNodeInTree(prevTree));
 
     if (selectedFilePath === oldPath) {
-      const newPath = selectedFilePath.replace(selectedFile?.name || "", newName);
+      const newPath = selectedFilePath.replace(
+        selectedFile?.name || "",
+        newName
+      );
       setSelectedFilePath(newPath);
     }
   };
@@ -345,41 +477,41 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
     setExpandedFolders(newExpandedFolders);
 
     try {
-          const newFilePath = `${parentPath}/${fileName}`;
+      const newFilePath = `${parentPath}/${fileName}`;
       await createFileMutation.mutateAsync({
         projectId,
         filePath: newFilePath,
         isDirectory: false,
       });
 
-          const newFile: FileNode = {
-            name: fileName,
-            type: "file",
-            path: newFilePath,
-            language: "javascript",
-            content: "", // Don't set placeholder content, let it be loaded from backend
-          };
+      const newFile: FileNode = {
+        name: fileName,
+        type: "file",
+        path: newFilePath,
+        language: "javascript",
+        content: "", // Don't set placeholder content, let it be loaded from backend
+      };
 
       setFileTree(prevTree => {
         const addFileToTree = (nodes: FileNode[]): FileNode[] => {
           return nodes.map(node => {
             if (node.path === parentPath && node.type === "folder") {
-          return {
-            ...node,
-            children: [...(node.children || []), newFile],
-          };
-        }
+              return {
+                ...node,
+                children: [...(node.children || []), newFile],
+              };
+            }
 
-        if (node.children) {
-          return {
-            ...node,
-            children: addFileToTree(node.children),
-          };
-        }
+            if (node.children) {
+              return {
+                ...node,
+                children: addFileToTree(node.children),
+              };
+            }
 
-        return node;
-      });
-    };
+            return node;
+          });
+        };
 
         return addFileToTree(prevTree);
       });
@@ -398,40 +530,40 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
     setExpandedFolders(newExpandedFolders);
 
     try {
-          const newFolderPath = `${parentPath}/${folderName}`;
+      const newFolderPath = `${parentPath}/${folderName}`;
       await createFileMutation.mutateAsync({
         projectId,
         filePath: newFolderPath,
         isDirectory: true,
       });
 
-          const newFolder: FileNode = {
-            name: folderName,
-            type: "folder",
-            path: newFolderPath,
-            children: [],
-          };
+      const newFolder: FileNode = {
+        name: folderName,
+        type: "folder",
+        path: newFolderPath,
+        children: [],
+      };
 
       setFileTree(prevTree => {
         const addFolderToTree = (nodes: FileNode[]): FileNode[] => {
           return nodes.map(node => {
             if (node.path === parentPath && node.type === "folder") {
-          return {
-            ...node,
-            children: [...(node.children || []), newFolder],
-          };
-        }
+              return {
+                ...node,
+                children: [...(node.children || []), newFolder],
+              };
+            }
 
-        if (node.children) {
-          return {
-            ...node,
-            children: addFolderToTree(node.children),
-          };
-        }
+            if (node.children) {
+              return {
+                ...node,
+                children: addFolderToTree(node.children),
+              };
+            }
 
-        return node;
-      });
-    };
+            return node;
+          });
+        };
 
         return addFolderToTree(prevTree);
       });
@@ -452,22 +584,22 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
       });
 
       setFileTree(prevTree => {
-    const deleteFromTree = (nodes: FileNode[]): FileNode[] => {
-      return nodes.filter(node => {
-        if (node.path === path) {
+        const deleteFromTree = (nodes: FileNode[]): FileNode[] => {
+          return nodes.filter(node => {
+            if (node.path === path) {
               return false;
-        }
-        if (node.children) {
-          node.children = deleteFromTree(node.children);
-        }
+            }
+            if (node.children) {
+              node.children = deleteFromTree(node.children);
+            }
             return true;
-      });
-    };
+          });
+        };
 
         return deleteFromTree(prevTree);
       });
 
-    setDeletedFiles(prev => new Set([...prev, path]));
+      setDeletedFiles(prev => new Set([...prev, path]));
     } catch (error) {
       console.error("Failed to delete file:", error);
     }
@@ -600,12 +732,12 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
                   ? "bg-gray-800 border border-lovable-purple"
                   : "bg-gray-100 border border-lovable-purple"
                 : step.status === "completed"
-                ? isDark
-                  ? "bg-gray-800 border border-green-500"
-                  : "bg-gray-100 border border-green-500"
-                : isDark
-                ? "bg-gray-800"
-                : "bg-gray-100"
+                  ? isDark
+                    ? "bg-gray-800 border border-green-500"
+                    : "bg-gray-100 border border-green-500"
+                  : isDark
+                    ? "bg-gray-800"
+                    : "bg-gray-100"
             }`}
           >
             <div className="flex-shrink-0">
@@ -618,22 +750,30 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
               )}
             </div>
             <div className="flex-1">
-              <h3 className={`font-medium ${
-                step.status === "loading" 
-                  ? "text-lovable-purple" 
-                  : step.status === "completed"
-                  ? "text-green-500"
-                  : isDark ? "text-gray-400" : "text-gray-600"
-              }`}>
+              <h3
+                className={`font-medium ${
+                  step.status === "loading"
+                    ? "text-lovable-purple"
+                    : step.status === "completed"
+                      ? "text-green-500"
+                      : isDark
+                        ? "text-gray-400"
+                        : "text-gray-600"
+                }`}
+              >
                 {step.title}
               </h3>
-              <p className={`text-sm ${
-                step.status === "loading"
-                  ? "text-lovable-purple"
-                  : step.status === "completed"
-                  ? "text-green-400"
-                  : isDark ? "text-gray-500" : "text-gray-500"
-              }`}>
+              <p
+                className={`text-sm ${
+                  step.status === "loading"
+                    ? "text-lovable-purple"
+                    : step.status === "completed"
+                      ? "text-green-400"
+                      : isDark
+                        ? "text-gray-500"
+                        : "text-gray-500"
+                }`}
+              >
                 {step.description}
               </p>
             </div>
@@ -644,7 +784,9 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
       {/* Current Step Indicator */}
       {currentLoadingStep && (
         <div className="mt-8 text-center">
-          <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+          <p
+            className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
+          >
             Currently: {currentLoadingStep.title}
           </p>
         </div>
@@ -654,8 +796,14 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
       <div className="mt-12">
         <div className="flex space-x-2">
           <div className="w-2 h-2 bg-lovable-purple rounded-full animate-bounce"></div>
-          <div className="w-2 h-2 bg-lovable-pink rounded-full animate-bounce" style={{ animationDelay: "0.1s" }}></div>
-          <div className="w-2 h-2 bg-lovable-blue rounded-full animate-bounce" style={{ animationDelay: "0.2s" }}></div>
+          <div
+            className="w-2 h-2 bg-lovable-pink rounded-full animate-bounce"
+            style={{ animationDelay: "0.1s" }}
+          ></div>
+          <div
+            className="w-2 h-2 bg-lovable-blue rounded-full animate-bounce"
+            style={{ animationDelay: "0.2s" }}
+          ></div>
         </div>
       </div>
     </div>
@@ -668,196 +816,197 @@ const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
 
   return (
     <>
-    <div
-      className={`h-screen flex flex-col ${isDark ? "text-white" : "text-black"}`}
-      style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
-    >
-      {/* Top Header */}
-      <header
-        className="flex items-center justify-between px-4 py-2 z-30"
+      <div
+        className={`h-screen flex flex-col ${isDark ? "text-white" : "text-black"}`}
         style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
       >
-        <div className="flex items-center space-x-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => window.history.back()}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex items-center space-x-2">
-            <div className="w-6 h-6 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded flex items-center justify-center">
-              <span className="text-white font-bold text-xs">V</span>
-            </div>
-            <div>
-              <span
-                className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
-              >
-                  {projectData?.data?.getProject?.name || "VibeCoding Platform"}
-              </span>
-            </div>
-          </div>
-          <div
-            className={`flex items-center space-x-1 text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-          >
-            <GitBranch className="h-3 w-3" />
-            <span>main</span>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <Button
-            variant={isOutputView ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setIsOutputView(false)}
-            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-          >
-            <Code className="h-4 w-4 mr-1" />
-            Editor
-          </Button>
-          <Button
-            variant={isOutputView ? "ghost" : "default"}
-            size="sm"
-            onClick={() => setIsOutputView(true)}
-            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-          >
-            <Eye className="h-4 w-4 mr-1" />
-            Output
-          </Button>
-          <div
-            className="w-px h-6 mx-2"
-            style={{ background: isDark ? "#23242d" : "#23242d" }}
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-          >
-            <Play className="h-4 w-4 mr-1" />
-            Run
-          </Button>
-          <Button
-            size="sm"
-            className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-white hover:opacity-90"
-          >
-            <Share className="h-4 w-4 mr-1" />
-            Publish
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleTheme}
-            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-          >
-            {isDark ? (
-              <Sun className="h-4 w-4" />
-            ) : (
-              <Moon className="h-4 w-4" />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-          >
-            <Settings className="h-4 w-4" />
-          </Button>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Sidebar - Chatbot */}
-        <div
-          style={{
-            width: sidebarWidth,
-            minWidth: 250,
-            maxWidth: 1000,
-          }}
+        {/* Top Header */}
+        <header
+          className="flex items-center justify-between px-4 py-2 z-30"
+          style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
         >
-          <Chatbot isDark={isDark} />
-        </div>
+          <div className="flex items-center space-x-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => window.history.back()}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex items-center space-x-2">
+              <div className="w-6 h-6 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded flex items-center justify-center">
+                <span className="text-white font-bold text-xs">V</span>
+              </div>
+              <div>
+                <span
+                  className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                >
+                  {projectData?.data?.getProject?.name || "VibeCoding Platform"}
+                </span>
+              </div>
+            </div>
+            <div
+              className={`flex items-center space-x-1 text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
+            >
+              <GitBranch className="h-3 w-3" />
+              <span>main</span>
+            </div>
+          </div>
 
-        {/* Resize Handle */}
-        <div
-          className="w-1 cursor-col-resize"
-          style={{
-            background: isResizing ? "#23242d" : "#23242d",
-            cursor: "col-resize",
-          }}
-          onMouseDown={handleMouseDown}
-        />
+          <div className="flex items-center space-x-2">
+            <Button
+              variant={isOutputView ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setIsOutputView(false)}
+              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+            >
+              <Code className="h-4 w-4 mr-1" />
+              Editor
+            </Button>
+            <Button
+              variant={isOutputView ? "ghost" : "default"}
+              size="sm"
+              onClick={() => setIsOutputView(true)}
+              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+            >
+              <Eye className="h-4 w-4 mr-1" />
+              Output
+            </Button>
+            <div
+              className="w-px h-6 mx-2"
+              style={{ background: isDark ? "#23242d" : "#23242d" }}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+            >
+              <Play className="h-4 w-4 mr-1" />
+              Run
+            </Button>
+            <Button
+              size="sm"
+              className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-white hover:opacity-90"
+            >
+              <Share className="h-4 w-4 mr-1" />
+              Publish
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleTheme}
+              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+            >
+              {isDark ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
+          </div>
+        </header>
 
-        {/* Right Side - File Explorer + Editor */}
+        {/* Main Content */}
         <div className="flex-1 flex overflow-hidden">
-          {/* File Explorer */}
+          {/* Left Sidebar - Chatbot */}
           <div
             style={{
-              width: explorerWidth,
-              minWidth: 150,
-              maxWidth: 250,
+              width: sidebarWidth,
+              minWidth: 250,
+              maxWidth: 1000,
             }}
           >
-            <FileExplorer
-              onFileSelect={handleFileSelect}
-              selectedFile={selectedFile}
-              fileTree={fileTree}
-              onRenameFile={handleRenameFile}
-              onAddFile={handleAddFile}
-              onAddFolder={handleAddFolder}
-              onDeleteFile={handleDeleteFile}
-              expandedFolders={expandedFolders}
-              onExpandedFoldersChange={setExpandedFolders}
-            />
+            <Chatbot isDark={isDark} />
           </div>
 
-          {/* Explorer Resize Handle */}
+          {/* Resize Handle */}
           <div
             className="w-1 cursor-col-resize"
             style={{
-              background: isExplorerResizing ? "#23242d" : "#23242d",
+              background: isResizing ? "#23242d" : "#23242d",
               cursor: "col-resize",
             }}
-            onMouseDown={handleExplorerMouseDown}
+            onMouseDown={handleMouseDown}
           />
 
-          {/* Code Editor / Output */}
-          <div className="flex-1">
-            <CodeEditor
-              selectedFile={selectedFileWithContent}
-              isOutputView={isOutputView}
-              onSaveFile={handleSaveFile}
-              onFileSelect={handleFileSelect}
-              onRenameFile={handleRenameFile}
-              onFileDeleted={handleDeleteFile}
-              deletedFiles={deletedFiles}
+          {/* Right Side - File Explorer + Editor */}
+          <div className="flex-1 flex overflow-hidden">
+            {/* File Explorer */}
+            <div
+              style={{
+                width: explorerWidth,
+                minWidth: 150,
+                maxWidth: 250,
+              }}
+            >
+              <FileExplorer
+                onFileSelect={handleFileSelect}
+                selectedFile={selectedFile}
+                fileTree={fileTree}
+                onRenameFile={handleRenameFile}
+                onAddFile={handleAddFile}
+                onAddFolder={handleAddFolder}
+                onDeleteFile={handleDeleteFile}
+                expandedFolders={expandedFolders}
+                onExpandedFoldersChange={setExpandedFolders}
+                isLoading={filesLoading}
+              />
+            </div>
+
+            {/* Explorer Resize Handle */}
+            <div
+              className="w-1 cursor-col-resize"
+              style={{
+                background: isExplorerResizing ? "#23242d" : "#23242d",
+                cursor: "col-resize",
+              }}
+              onMouseDown={handleExplorerMouseDown}
             />
+
+            {/* Code Editor / Output */}
+            <div className="flex-1">
+              <CodeEditor
+                selectedFile={selectedFileWithContent}
+                isOutputView={isOutputView}
+                onSaveFile={handleSaveFile}
+                onFileSelect={handleFileSelect}
+                onRenameFile={handleRenameFile}
+                onFileDeleted={handleDeleteFile}
+                deletedFiles={deletedFiles}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Status Bar */}
+        <div
+          className="flex items-center justify-between px-4 py-1 text-xs"
+          style={{
+            backgroundColor: isDark ? "#1A1C25" : undefined,
+            borderTop: "none",
+            color: isDark ? "#888" : undefined,
+          }}
+        >
+          <div className="flex items-center space-x-4">
+            <span className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+              <span>Connected</span>
+            </span>
+            <span>VibeCoding v1.0.0</span>
+          </div>
+          <div className="flex items-center space-x-4">
+            <span>Ready</span>
+            <span>{currentTime}</span>
           </div>
         </div>
       </div>
-
-      {/* Bottom Status Bar */}
-      <div
-        className="flex items-center justify-between px-4 py-1 text-xs"
-        style={{
-          backgroundColor: isDark ? "#1A1C25" : undefined,
-          borderTop: "none",
-          color: isDark ? "#888" : undefined,
-        }}
-      >
-        <div className="flex items-center space-x-4">
-          <span className="flex items-center space-x-1">
-            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span>Connected</span>
-          </span>
-          <span>VibeCoding v1.0.0</span>
-        </div>
-        <div className="flex items-center space-x-4">
-          <span>Ready</span>
-          <span>{currentTime}</span>
-        </div>
-      </div>
-    </div>
     </>
   );
 };
