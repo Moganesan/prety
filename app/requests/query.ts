@@ -33,6 +33,7 @@ const GET_PROJECT_QUERY = `
       clusterName
       deploymentStatus
       publicUrl
+      previewUrl
       createdAt
       updatedAt
     }
