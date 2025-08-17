@@ -49,6 +49,7 @@ interface Tab {
   language: string;
   isDirty: boolean;
   originalContent: string;
+  uniqueId: string; // Add unique identifier to prevent duplicate keys
 }
 
 interface CodeEditorProps {
@@ -461,6 +462,7 @@ const CodeEditor = ({
           language: language,
           isDirty: false, // New tabs start as clean since content comes from server
           originalContent: content, // Original content matches server content
+          uniqueId: `${tabId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, // Ensure unique ID
         };
 
         setOpenTabs(prev => [...prev, newTab]);
@@ -541,6 +543,7 @@ const CodeEditor = ({
             ...tab,
             id: oldPath.replace(tab.name, newName), // Update the path-based ID
             name: newName,
+            uniqueId: `${oldPath.replace(tab.name, newName)}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, // Update unique ID
           };
         }
         return tab;
@@ -1026,7 +1029,7 @@ const CodeEditor = ({
         <div className="flex items-center flex-1 overflow-x-auto min-w-0">
           {openTabs.map(tab => (
             <div
-              key={tab.id}
+              key={tab.uniqueId}
               className={`group flex items-center px-5 py-3 space-x-2 text-sm cursor-pointer transition-colors flex-shrink-0 ${
                 activeTabId === tab.id
                   ? isDark

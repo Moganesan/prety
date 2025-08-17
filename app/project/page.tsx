@@ -19,6 +19,10 @@ import {
   Container,
   FolderOpen,
   Hammer,
+  MessageSquare,
+  Sparkles,
+  HelpCircle,
+  RefreshCw,
 } from "lucide-react";
 import Chatbot from "@/app/components/Chatbot";
 import FileExplorer from "@/app/components/FileExplorer";
@@ -82,10 +86,9 @@ const Project = () => {
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [explorerWidth, setExplorerWidth] = useState(180);
-  const [previewWidth, setPreviewWidth] = useState(400);
   const [isResizing, setIsResizing] = useState(false);
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
-  const [isPreviewResizing, setIsPreviewResizing] = useState(false);
+  const [activeMode, setActiveMode] = useState<'chat' | 'editor'>('chat');
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
@@ -93,6 +96,7 @@ const Project = () => {
   );
   const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
+  const [previewKey, setPreviewKey] = useState(0); // For forcing iframe refresh
 
   const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([
     {
@@ -203,6 +207,8 @@ const Project = () => {
     const isDarkMode = document.documentElement.classList.contains("dark");
     setIsDark(isDarkMode);
   }, []);
+
+
 
   // Monitor project status and update loading steps
   useEffect(() => {
@@ -623,6 +629,10 @@ const Project = () => {
     }
   };
 
+  const refreshPreview = () => {
+    setPreviewKey(prev => prev + 1);
+  };
+
   // Resize handlers for sidebar
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -672,7 +682,6 @@ const Project = () => {
   const handleMouseUp = useCallback(() => {
     setIsResizing(false);
     setIsExplorerResizing(false);
-    setIsPreviewResizing(false);
   }, []);
 
   useEffect(() => {
@@ -699,38 +708,71 @@ const Project = () => {
     }
   }, [isExplorerResizing, handleExplorerMouseMove, handleMouseUp]);
 
-  // Resize handlers for preview
-  const handlePreviewMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsPreviewResizing(true);
-  };
 
-  const handlePreviewMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isPreviewResizing) return;
 
-      const newWidth = window.innerWidth - e.clientX;
-      const minWidth = 300;
-      const maxWidth = 800;
+  // Sidebar Component
+  const Sidebar = () => (
+    <div
+      className={`h-full w-16 flex flex-col items-center py-4 ${isDark ? "bg-gray-900 border-r border-gray-700" : "bg-white border-r border-gray-200"}`}
+    >
+      {/* AI Chat Toggle */}
+      <button
+        onClick={() => setActiveMode('chat')}
+        className={`w-10 h-10 rounded-lg mb-4 flex items-center justify-center transition-all duration-200 ${
+          activeMode === 'chat'
+            ? 'bg-lovable-purple text-white'
+            : isDark
+              ? 'text-gray-400 hover:text-white hover:bg-gray-800'
+              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+        }`}
+        title="AI Chat"
+      >
+        <MessageSquare className="h-5 w-5" />
+      </button>
 
-      if (newWidth >= minWidth && newWidth <= maxWidth) {
-        setPreviewWidth(newWidth);
-      }
-    },
-    [isPreviewResizing]
+      {/* Code Editor Toggle */}
+      <button
+        onClick={() => setActiveMode('editor')}
+        className={`w-10 h-10 rounded-lg mb-4 flex items-center justify-center transition-all duration-200 ${
+          activeMode === 'editor'
+            ? 'bg-lovable-purple text-white'
+            : isDark
+              ? 'text-gray-400 hover:text-white hover:bg-gray-800'
+              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+        }`}
+        title="Code Editor"
+      >
+        <Code className="h-5 w-5" />
+      </button>
+
+      {/* Divider */}
+      <div className={`w-8 h-px mb-4 ${isDark ? "bg-gray-700" : "bg-gray-300"}`} />
+
+      {/* AI Features */}
+      <button
+        className={`w-10 h-10 rounded-lg mb-2 flex items-center justify-center transition-all duration-200 ${
+          isDark
+            ? 'text-gray-400 hover:text-white hover:bg-gray-800'
+            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+        }`}
+        title="AI Features"
+      >
+        <Sparkles className="h-5 w-5" />
+      </button>
+
+      {/* Help */}
+      <button
+        className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-200 ${
+          isDark
+            ? 'text-gray-400 hover:text-white hover:bg-gray-800'
+            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+        }`}
+        title="Help"
+      >
+        <HelpCircle className="h-5 w-5" />
+      </button>
+    </div>
   );
-
-  useEffect(() => {
-    if (isPreviewResizing) {
-      document.addEventListener("mousemove", handlePreviewMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-
-      return () => {
-        document.removeEventListener("mousemove", handlePreviewMouseMove);
-        document.removeEventListener("mouseup", handleMouseUp);
-      };
-    }
-  }, [isPreviewResizing, handlePreviewMouseMove, handleMouseUp]);
 
   // Loading Screen Component
   const LoadingScreen = () => (
@@ -939,123 +981,219 @@ const Project = () => {
 
         {/* Main Content */}
         <div className="flex-1 flex overflow-hidden">
-          {/* Left Sidebar - Chatbot */}
-          <div
-            style={{
-              width: sidebarWidth,
-              minWidth: 250,
-              maxWidth: 1000,
-            }}
-          >
-            <Chatbot isDark={isDark} />
-          </div>
+          {/* Left Sidebar */}
+          <Sidebar />
 
-          {/* Resize Handle */}
-          <div
-            className="w-1 cursor-col-resize"
-            style={{
-              background: isResizing ? "#23242d" : "#23242d",
-              cursor: "col-resize",
-            }}
-            onMouseDown={handleMouseDown}
-          />
-
-          {/* Center Section - File Explorer + Editor */}
+          {/* Content Area */}
           <div className="flex-1 flex overflow-hidden">
-            {/* File Explorer */}
-            <div
-              style={{
-                width: explorerWidth,
-                minWidth: 150,
-                maxWidth: 250,
-              }}
-            >
-              <FileExplorer
-                onFileSelect={handleFileSelect}
-                selectedFile={selectedFile}
-                fileTree={fileTree}
-                onRenameFile={handleRenameFile}
-                onAddFile={handleAddFile}
-                onAddFolder={handleAddFolder}
-                onDeleteFile={handleDeleteFile}
-                expandedFolders={expandedFolders}
-                onExpandedFoldersChange={setExpandedFolders}
-                isLoading={filesLoading}
-              />
-            </div>
-
-            {/* Explorer Resize Handle */}
-            <div
-              className="w-1 cursor-col-resize"
-              style={{
-                background: isExplorerResizing ? "#23242d" : "#23242d",
-                cursor: "col-resize",
-              }}
-              onMouseDown={handleExplorerMouseDown}
-            />
-
-            {/* Code Editor */}
-            <div className="flex-1">
-              <CodeEditor
-                selectedFile={getFileWithContent}
-                onSaveFile={handleSaveFile}
-                onFileSelect={handleFileSelect}
-                onRenameFile={handleRenameFile}
-                onFileDeleted={handleDeleteFile}
-                deletedFiles={deletedFiles}
-              />
-            </div>
-          </div>
-
-          {/* Preview Resize Handle */}
-          <div
-            className="w-1 cursor-col-resize"
-            style={{
-              background: isPreviewResizing ? "#23242d" : "#23242d",
-              cursor: "col-resize",
-            }}
-            onMouseDown={handlePreviewMouseDown}
-          />
-
-          {/* Right Side - Preview Window */}
-          <div
-            style={{
-              width: previewWidth,
-              minWidth: 300,
-              maxWidth: 800,
-            }}
-          >
-            <div
-              className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
-            >
-              <div
-                className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
-              >
-                <div className="flex items-center space-x-2">
-                  <Eye
-                    className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                  />
-                  <span
-                    className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
-                  >
-                    Live Preview
-                  </span>
+            {/* Chat Mode */}
+            {activeMode === 'chat' && (
+              <>
+                {/* Chat Interface */}
+                <div
+                  style={{
+                    width: sidebarWidth,
+                    minWidth: 250,
+                    maxWidth: 1000,
+                  }}
+                >
+                  <Chatbot isDark={isDark} />
                 </div>
-                <Button variant="ghost" size="sm">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
 
-              <div
-                className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
-              >
-                <iframe
-                  src={projectData?.data?.getProject?.previewUrl || ""}
-                  className="w-full h-full rounded"
-                  title="Live Preview"
+                {/* Resize Handle */}
+                <div
+                  className="w-1 cursor-col-resize"
+                  style={{
+                    background: isResizing ? "#23242d" : "#23242d",
+                    cursor: "col-resize",
+                  }}
+                  onMouseDown={handleMouseDown}
                 />
-              </div>
-            </div>
+
+                {/* Preview Window - Take remaining space */}
+                <div
+                  style={{
+                    flex: 1,
+                    minWidth: 300,
+                  }}
+                >
+                  <div
+                    className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+                  >
+                    <div
+                      className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <Eye
+                          className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                        />
+                        <span
+                          className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                        >
+                          Live Preview
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={refreshPreview}
+                          title="Refresh Preview"
+                          className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm">
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+                    >
+                      {projectData?.data?.getProject?.previewUrl ? (
+                        <iframe
+                          key={previewKey}
+                          src={projectData.data.getProject.previewUrl}
+                          className="w-full h-full rounded"
+                          title="Live Preview"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center h-full">
+                          <div className="text-center">
+                            <Eye className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`} />
+                            <p className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}>
+                              Preview Not Available
+                            </p>
+                            <p className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}>
+                              The preview URL will appear here once the project is ready
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Editor Mode */}
+            {activeMode === 'editor' && (
+              <>
+                {/* File Explorer */}
+                <div
+                  style={{
+                    width: explorerWidth,
+                    minWidth: 150,
+                    maxWidth: 250,
+                  }}
+                >
+                  <FileExplorer
+                    onFileSelect={handleFileSelect}
+                    selectedFile={selectedFile}
+                    fileTree={fileTree}
+                    onRenameFile={handleRenameFile}
+                    onAddFile={handleAddFile}
+                    onAddFolder={handleAddFolder}
+                    onDeleteFile={handleDeleteFile}
+                    expandedFolders={expandedFolders}
+                    onExpandedFoldersChange={setExpandedFolders}
+                    isLoading={filesLoading}
+                  />
+                </div>
+
+                {/* Explorer Resize Handle */}
+                <div
+                  className="w-1 cursor-col-resize"
+                  style={{
+                    background: isExplorerResizing ? "#23242d" : "#23242d",
+                    cursor: "col-resize",
+                  }}
+                  onMouseDown={handleExplorerMouseDown}
+                />
+
+                {/* Code Editor */}
+                <div className="flex-1">
+                  <CodeEditor
+                    selectedFile={getFileWithContent}
+                    onSaveFile={handleSaveFile}
+                    onFileSelect={handleFileSelect}
+                    onRenameFile={handleRenameFile}
+                    onFileDeleted={handleDeleteFile}
+                    deletedFiles={deletedFiles}
+                  />
+                </div>
+
+
+
+                {/* Preview Window - Take remaining space */}
+                <div
+                  style={{
+                    flex: 1,
+                    minWidth: 300,
+                  }}
+                >
+                  <div
+                    className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+                  >
+                    <div
+                      className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <Eye
+                          className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                        />
+                        <span
+                          className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                        >
+                          Live Preview
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={refreshPreview}
+                          title="Refresh Preview"
+                          className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm">
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+                    >
+                      {projectData?.data?.getProject?.previewUrl ? (
+                        <iframe
+                          key={previewKey}
+                          src={projectData.data.getProject.previewUrl}
+                          className="w-full h-full rounded"
+                          title="Live Preview"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center h-full">
+                          <div className="text-center">
+                            <Eye className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`} />
+                            <p className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}>
+                              Preview Not Available
+                            </p>
+                            <p className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}>
+                              The preview URL will appear here once the project is ready
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
