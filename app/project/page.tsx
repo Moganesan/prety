@@ -263,27 +263,6 @@ const Project = () => {
     }
   }, [filesData]);
 
-  // Log when file content is loaded
-  useEffect(() => {
-    if (selectedFileData?.data?.readFile && selectedFilePath) {
-      const fileContent = selectedFileData.data.readFile;
-      console.log(
-        `File content loaded for ${selectedFilePath}:`,
-        fileContent ? `${fileContent.length} characters` : "empty"
-      );
-    }
-  }, [selectedFileData?.data?.readFile, selectedFilePath]);
-
-  // Ensure file content is loaded when selectedFilePath changes
-  useEffect(() => {
-    if (selectedFilePath) {
-      console.log(
-        `File content will be loaded for ${selectedFilePath} via useReadFile hook`
-      );
-      // The useReadFile hook will automatically refetch when selectedFilePath changes
-    }
-  }, [selectedFilePath, selectedFileData?.data?.readFile]);
-
   // Clear deleted files after processing
   useEffect(() => {
     if (deletedFiles.size > 0) {
@@ -354,27 +333,6 @@ const Project = () => {
     fileContentLoading,
   ]);
 
-  // Debug logging for file selection
-  useEffect(() => {
-    if (
-      selectedFilePath &&
-      !fileContentLoading &&
-      selectedFileData?.data?.readFile
-    ) {
-      console.log("File selection updated:", {
-        path: selectedFilePath,
-        name: selectedFile?.name,
-        contentLoaded: !!selectedFileData?.data?.readFile,
-        contentLength: selectedFileData?.data?.readFile?.length || 0,
-        isLoading: fileContentLoading,
-      });
-    }
-  }, [
-    selectedFilePath,
-    selectedFile,
-    fileContentLoading,
-    selectedFileData?.data?.readFile,
-  ]);
 
   const handleFileSelect = (file: FileNode | null) => {
     console.log("handleFileSelect called:", {

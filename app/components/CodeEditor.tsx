@@ -421,45 +421,7 @@ const CodeEditor = ({
       openTabsCount: openTabs.length,
       activeTabId,
     });
-
-    // Save current editor content before processing new file selection
-    if (activeTabId && editorViewRef.current && selectedFile) {
-      const currentEditorContent = editorViewRef.current.state.doc.toString();
-      const currentTab = openTabs.find(tab => tab.id === activeTabId);
-
-      if (currentTab && currentEditorContent !== currentTab.content) {
-        // Only mark as dirty if the content is actually different from the original
-        const isDirty = isContentDirty(
-          currentEditorContent,
-          currentTab.originalContent
-        );
-
-        console.log("Saving current editor content before file selection:", {
-          tabId: activeTabId,
-          tabName: currentTab.name,
-          currentTabContentLength: currentTab.content.length,
-          editorContentLength: currentEditorContent.length,
-          isDirty,
-          differsFromOriginal:
-            currentEditorContent !== currentTab.originalContent,
-          originalContentLength: currentTab.originalContent.length,
-        });
-
-        setOpenTabs(prev =>
-          prev.map(tab => {
-            if (tab.id === activeTabId) {
-              return {
-                ...tab,
-                content: currentEditorContent,
-                isDirty,
-              };
-            }
-            return tab;
-          })
-        );
-      }
-    }
-
+    
     if (selectedFile && selectedFile.type === "file") {
       const tabId = selectedFile.path || selectedFile.name; // Use path as unique identifier
       const existingTab = openTabs.find(tab => tab.id === tabId);
@@ -657,55 +619,6 @@ const CodeEditor = ({
     // Only update if we're actually switching to a different tab
     if (activeTabId !== tabId) {
       // First, save any unsaved changes in the current tab before switching
-      if (activeTabId && editorViewRef.current) {
-        const currentEditorContent = editorViewRef.current.state.doc.toString();
-        const currentTab = openTabs.find(tab => tab.id === activeTabId);
-
-        if (currentTab) {
-          // Only mark as dirty if the content is actually different from the original
-          const isDirty = isContentDirty(
-            currentEditorContent,
-            currentTab.originalContent
-          );
-
-          console.log("Saving current tab content before switching:", {
-            tabId: activeTabId,
-            tabName: currentTab.name,
-            currentTabContentLength: currentTab.content.length,
-            editorContentLength: currentEditorContent.length,
-            contentChanged: currentEditorContent !== currentTab.content,
-            isDirty,
-            differsFromOriginal:
-              currentEditorContent !== currentTab.originalContent,
-            originalContentLength: currentTab.originalContent.length,
-          });
-
-          // Only update if content actually changed
-          if (currentEditorContent !== currentTab.content) {
-            console.log("Content changed, updating tab:", {
-              tabId: activeTabId,
-              tabName: currentTab.name,
-              isDirty,
-              contentChanged: true,
-            });
-
-            setOpenTabs(prev =>
-              prev.map(tab => {
-                if (tab.id === activeTabId) {
-                  return {
-                    ...tab,
-                    content: currentEditorContent,
-                    isDirty,
-                  };
-                }
-                return tab;
-              })
-            );
-          } else {
-            console.log("No content change detected, skipping tab update");
-          }
-        }
-      }
 
       // Now switch to the new tab
       setActiveTabId(tabId);
@@ -905,13 +818,13 @@ const CodeEditor = ({
 
         // Only mark as dirty if the new content is different from the original content
         // AND the user has actually made changes (not just loading from server)
-        const isDirty = isContentDirty(newContent, tab.originalContent);
+        // const isDirty = isContentDirty(newContent, tab.originalContent);
 
         console.log("Updating tab content:", {
           tabName: tab.name,
           oldContentLength: tab.content.length,
           newContentLength: newContent.length,
-          isDirty,
+          // isDirty,
           contentChanged: tab.content !== newContent,
           originalContentLength: tab.originalContent.length,
           differsFromOriginal: newContent !== tab.originalContent,
@@ -922,7 +835,6 @@ const CodeEditor = ({
             return {
               ...tab,
               content: newContent,
-              isDirty,
             };
           }
           return tab;
@@ -1235,15 +1147,15 @@ const CodeEditor = ({
         style={{ minHeight: 0, height: "calc(100vh - 120px)" }}
       >
         {(() => {
-          console.log("Editor render condition:", {
-            hasSelectedFile: !!selectedFile,
-            selectedFileType: selectedFile?.type,
-            hasActiveTab: !!activeTab,
-            selectedFileLoading: selectedFile?.isLoading,
-            activeTabContentLength: activeTab?.content?.length || 0,
-            shouldShowLoading: selectedFile?.isLoading,
-            shouldShowEditor: !selectedFile?.isLoading,
-          });
+          // console.log("Editor render condition:", {
+          //   hasSelectedFile: !!selectedFile,
+          //   selectedFileType: selectedFile?.type,
+          //   hasActiveTab: !!activeTab,
+          //   selectedFileLoading: selectedFile?.isLoading,
+          //   activeTabContentLength: activeTab?.content?.length || 0,
+          //   shouldShowLoading: selectedFile?.isLoading,
+          //   shouldShowEditor: !selectedFile?.isLoading,
+          // });
 
           if (selectedFile && selectedFile.type === "file" && activeTab) {
             if (selectedFile.isLoading) {
