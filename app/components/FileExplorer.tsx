@@ -2,7 +2,13 @@
 import { useState, useEffect, useRef } from "react";
 import React from "react";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
-import { Folder, FolderOpen, ChevronRight, ChevronDown, MoreHorizontal } from "lucide-react";
+import {
+  Folder,
+  FolderOpen,
+  ChevronRight,
+  ChevronDown,
+  MoreHorizontal,
+} from "lucide-react";
 import { getFileIcon, setCursorToEnd } from "@/app/lib/fileIcons";
 import { FileExplorerContextMenu } from "./FileExplorerContextMenu";
 
@@ -25,6 +31,7 @@ interface FileExplorerProps {
   onDeleteFile?: (path: string) => void;
   expandedFolders?: Set<string>;
   onExpandedFoldersChange?: (expandedFolders: Set<string>) => void;
+  isLoading?: boolean; // Add loading state
 }
 
 const FileExplorer = ({
@@ -37,10 +44,11 @@ const FileExplorer = ({
   onDeleteFile,
   expandedFolders: externalExpandedFolders,
   onExpandedFoldersChange,
+  isLoading = false,
 }: FileExplorerProps) => {
-  const [internalExpandedFolders, setInternalExpandedFolders] = useState<Set<string>>(
-    new Set(["src"])
-  );
+  const [internalExpandedFolders, setInternalExpandedFolders] = useState<
+    Set<string>
+  >(new Set(["src"]));
   const [isDark, setIsDark] = useState(false);
   const [editingNode, setEditingNode] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -105,7 +113,10 @@ const FileExplorer = ({
       if (onRenameFile) {
         onRenameFile(node.path || node.name, editValue.trim());
       }
-    } else if (!editValue.trim() && (node.name === "New File" || node.name === "New Folder")) {
+    } else if (
+      !editValue.trim() &&
+      (node.name === "New File" || node.name === "New Folder")
+    ) {
       // If user leaves the name empty for a newly created item, we should delete it
       if (onDeleteFile) {
         onDeleteFile(node.path || node.name);
@@ -135,10 +146,10 @@ const FileExplorer = ({
   const handleAddFile = (folderPath: string) => {
     // Create a temporary file with a placeholder name
     const tempFileName = "New File";
-    
+
     if (onAddFile) {
       onAddFile(folderPath, tempFileName);
-      
+
       // Start editing the new file immediately
       const newFilePath = `${folderPath}/${tempFileName}`;
       setTimeout(() => {
@@ -151,10 +162,10 @@ const FileExplorer = ({
   const handleAddFolder = (folderPath: string) => {
     // Create a temporary folder with a placeholder name
     const tempFolderName = "New Folder";
-    
+
     if (onAddFolder) {
       onAddFolder(folderPath, tempFolderName);
-      
+
       // Start editing the new folder immediately
       const newFolderPath = `${folderPath}/${tempFolderName}`;
       setTimeout(() => {
@@ -190,8 +201,12 @@ const FileExplorer = ({
           onOpenInSplit={() => alert(`Open in split: ${node.name}`)}
           onCopyFilePath={() => alert(`Copy file path: ${node.path}`)}
           onCopyLink={() => alert(`Copy link: ${node.name}`)}
-          onAddFile={isFolder ? () => handleAddFile(node.path || node.name) : undefined}
-          onAddFolder={isFolder ? () => handleAddFolder(node.path || node.name) : undefined}
+          onAddFile={
+            isFolder ? () => handleAddFile(node.path || node.name) : undefined
+          }
+          onAddFolder={
+            isFolder ? () => handleAddFolder(node.path || node.name) : undefined
+          }
           isDark={isDark}
           isFolder={isFolder}
         >
@@ -262,7 +277,7 @@ const FileExplorer = ({
             {isFolder && showThreeDots === (node.path || node.name) && (
               <div
                 className="opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={(e) => {
+                onClick={e => {
                   e.stopPropagation();
                   // The context menu will be triggered by the parent div
                 }}
@@ -300,7 +315,22 @@ const FileExplorer = ({
         </h3>
       </div>
       <ScrollArea className="h-full">
-        <div className="p-1">{fileTree.map(node => renderFileNode(node))}</div>
+        <div className="p-1">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-lovable-purple mx-auto mb-2"></div>
+                <p
+                  className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                >
+                  Loading files...
+                </p>
+              </div>
+            </div>
+          ) : (
+            fileTree.map(node => renderFileNode(node))
+          )}
+        </div>
       </ScrollArea>
     </div>
   );
