@@ -273,6 +273,8 @@ const Project = () => {
     }
   }, [deletedFiles]);
 
+
+
   const selectedFile = selectedFilePath
     ? findFileNode(fileTree, selectedFilePath)
     : null;
@@ -284,13 +286,16 @@ const Project = () => {
       hasFileData: !!selectedFileData?.data?.readFile,
       selectedFilePath,
       fileContentLoading,
-      selectedFileData: selectedFileData?.data?.readFile
-        ? "has content"
-        : "no content",
+      selectedFileDataPath: selectedFileData?.data?.readFile ? "has content" : "no content",
     });
 
+    // Only return content if it matches the currently selected file path
+    // This prevents returning stale content from previous file selections
+    const isContentForCurrentFile = selectedFileData?.data?.readFile && 
+      selectedFile?.path === selectedFilePath;
+
     // If we have a selected file but no content yet, return the file with loading state
-    if (selectedFile && !selectedFileData?.data?.readFile) {
+    if (selectedFile && !isContentForCurrentFile) {
       console.log("getFileWithContent returning file with loading state");
       return {
         name: selectedFile.name,
@@ -303,8 +308,8 @@ const Project = () => {
       };
     }
 
-    // If we have both file and content, return the complete file
-    if (selectedFile && selectedFileData?.data?.readFile) {
+    // If we have both file and content for the correct file, return the complete file
+    if (selectedFile && isContentForCurrentFile) {
       const fileWithContent = {
         name: selectedFile.name,
         path: selectedFile.path,
@@ -319,6 +324,7 @@ const Project = () => {
         name: fileWithContent.name,
         path: fileWithContent.path,
         contentLength: fileWithContent.content.length,
+        isContentForCorrectFile: true,
       });
 
       return fileWithContent;
@@ -372,6 +378,7 @@ const Project = () => {
         from: selectedFilePath,
         to: targetPath,
       });
+      
       setSelectedFilePath(targetPath);
     } else {
       console.log("File path unchanged, skipping update");
