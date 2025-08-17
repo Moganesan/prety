@@ -78,13 +78,14 @@ const Project = () => {
   const searchParams = useSearchParams();
   const projectId = searchParams.get("id");
 
-  const [isOutputView, setIsOutputView] = useState(false);
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [explorerWidth, setExplorerWidth] = useState(180);
+  const [previewWidth, setPreviewWidth] = useState(400);
   const [isResizing, setIsResizing] = useState(false);
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
+  const [isPreviewResizing, setIsPreviewResizing] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
@@ -671,6 +672,7 @@ const Project = () => {
   const handleMouseUp = useCallback(() => {
     setIsResizing(false);
     setIsExplorerResizing(false);
+    setIsPreviewResizing(false);
   }, []);
 
   useEffect(() => {
@@ -696,6 +698,39 @@ const Project = () => {
       };
     }
   }, [isExplorerResizing, handleExplorerMouseMove, handleMouseUp]);
+
+  // Resize handlers for preview
+  const handlePreviewMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsPreviewResizing(true);
+  };
+
+  const handlePreviewMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (!isPreviewResizing) return;
+
+      const newWidth = window.innerWidth - e.clientX;
+      const minWidth = 300;
+      const maxWidth = 800;
+
+      if (newWidth >= minWidth && newWidth <= maxWidth) {
+        setPreviewWidth(newWidth);
+      }
+    },
+    [isPreviewResizing]
+  );
+
+  useEffect(() => {
+    if (isPreviewResizing) {
+      document.addEventListener("mousemove", handlePreviewMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+
+      return () => {
+        document.removeEventListener("mousemove", handlePreviewMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+      };
+    }
+  }, [isPreviewResizing, handlePreviewMouseMove, handleMouseUp]);
 
   // Loading Screen Component
   const LoadingScreen = () => (
@@ -861,24 +896,6 @@ const Project = () => {
           </div>
 
           <div className="flex items-center space-x-2">
-            <Button
-              variant={isOutputView ? "default" : "ghost"}
-              size="sm"
-              onClick={() => setIsOutputView(false)}
-              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-            >
-              <Code className="h-4 w-4 mr-1" />
-              Editor
-            </Button>
-            <Button
-              variant={isOutputView ? "ghost" : "default"}
-              size="sm"
-              onClick={() => setIsOutputView(true)}
-              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-            >
-              <Eye className="h-4 w-4 mr-1" />
-              Output
-            </Button>
             <div
               className="w-px h-6 mx-2"
               style={{ background: isDark ? "#23242d" : "#23242d" }}
@@ -943,7 +960,7 @@ const Project = () => {
             onMouseDown={handleMouseDown}
           />
 
-          {/* Right Side - File Explorer + Editor */}
+          {/* Center Section - File Explorer + Editor */}
           <div className="flex-1 flex overflow-hidden">
             {/* File Explorer */}
             <div
@@ -977,18 +994,67 @@ const Project = () => {
               onMouseDown={handleExplorerMouseDown}
             />
 
-            {/* Code Editor / Output */}
+            {/* Code Editor */}
             <div className="flex-1">
               <CodeEditor
-                previewUrl={projectData?.data?.getProject?.previewUrl || ""}
                 selectedFile={getFileWithContent}
-                isOutputView={isOutputView}
                 onSaveFile={handleSaveFile}
                 onFileSelect={handleFileSelect}
                 onRenameFile={handleRenameFile}
                 onFileDeleted={handleDeleteFile}
                 deletedFiles={deletedFiles}
               />
+            </div>
+          </div>
+
+          {/* Preview Resize Handle */}
+          <div
+            className="w-1 cursor-col-resize"
+            style={{
+              background: isPreviewResizing ? "#23242d" : "#23242d",
+              cursor: "col-resize",
+            }}
+            onMouseDown={handlePreviewMouseDown}
+          />
+
+          {/* Right Side - Preview Window */}
+          <div
+            style={{
+              width: previewWidth,
+              minWidth: 300,
+              maxWidth: 800,
+            }}
+          >
+            <div
+              className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+            >
+              <div
+                className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+              >
+                <div className="flex items-center space-x-2">
+                  <Eye
+                    className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                  />
+                  <span
+                    className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                  >
+                    Live Preview
+                  </span>
+                </div>
+                <Button variant="ghost" size="sm">
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div
+                className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+              >
+                <iframe
+                  src={projectData?.data?.getProject?.previewUrl || ""}
+                  className="w-full h-full rounded"
+                  title="Live Preview"
+                />
+              </div>
             </div>
           </div>
         </div>

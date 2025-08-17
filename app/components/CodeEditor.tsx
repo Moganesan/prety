@@ -53,7 +53,6 @@ interface Tab {
 
 interface CodeEditorProps {
   selectedFile: FileNode | null;
-  isOutputView: boolean;
   onSaveFile: (path: string, content: string) => void;
   onFileSelect?: (file: FileNode | null) => void;
   // Add new prop for handling file renames
@@ -62,13 +61,10 @@ interface CodeEditorProps {
   onFileDeleted?: (path: string) => void;
   // Add prop for tracking deleted files
   deletedFiles?: Set<string>;
-  previewUrl: string;
 }
 
 const CodeEditor = ({
-  previewUrl,
   selectedFile,
-  isOutputView,
   onSaveFile,
   onFileSelect,
   onRenameFile,
@@ -1008,41 +1004,7 @@ const CodeEditor = ({
     }
   };
 
-  if (isOutputView) {
-    return (
-      <div
-        className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
-      >
-        <div
-          className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
-        >
-          <div className="flex items-center space-x-2">
-            <Eye
-              className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-            />
-            <span
-              className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
-            >
-              Output Preview
-            </span>
-          </div>
-          <Button variant="ghost" size="sm">
-            <Settings className="h-4 w-4" />
-          </Button>
-        </div>
 
-        <div
-          className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
-        >
-          <iframe
-            src={previewUrl}
-            className="w-full h-full rounded"
-            title="App Preview"
-          />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div
