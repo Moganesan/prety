@@ -62,9 +62,11 @@ interface CodeEditorProps {
   onFileDeleted?: (path: string) => void;
   // Add prop for tracking deleted files
   deletedFiles?: Set<string>;
+  previewUrl: string;
 }
 
 const CodeEditor = ({
+  previewUrl,
   selectedFile,
   isOutputView,
   onSaveFile,
@@ -1033,7 +1035,7 @@ const CodeEditor = ({
           className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
         >
           <iframe
-            src="/"
+            src={previewUrl}
             className="w-full h-full rounded"
             title="App Preview"
           />

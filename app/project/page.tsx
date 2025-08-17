@@ -980,6 +980,7 @@ const Project = () => {
             {/* Code Editor / Output */}
             <div className="flex-1">
               <CodeEditor
+                previewUrl={projectData?.data?.getProject?.previewUrl || ""}
                 selectedFile={getFileWithContent}
                 isOutputView={isOutputView}
                 onSaveFile={handleSaveFile}
