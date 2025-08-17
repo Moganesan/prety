@@ -81,6 +81,7 @@ const CodeEditor = ({
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isTypingRef = useRef(false);
   const currentLanguageRef = useRef<string>("");
+  const isProgrammaticUpdateRef = useRef(false);
 
   const [isDark, setIsDark] = useState(false);
 
@@ -327,7 +328,7 @@ const CodeEditor = ({
       ]),
       // Content change listener
       EditorView.updateListener.of(update => {
-        if (update.docChanged) {
+        if (update.docChanged && !isProgrammaticUpdateRef.current) {
           isTypingRef.current = true;
           const newContent = update.state.doc.toString();
 
@@ -394,6 +395,9 @@ const CodeEditor = ({
 
       // Only update if content is different
       if (currentContent !== content) {
+        // Set flag to prevent update listener from firing
+        isProgrammaticUpdateRef.current = true;
+        
         const transaction = editorViewRef.current.state.update({
           changes: {
             from: 0,
@@ -402,6 +406,11 @@ const CodeEditor = ({
           },
         });
         editorViewRef.current.dispatch(transaction);
+        
+        // Reset flag after a short delay
+        setTimeout(() => {
+          isProgrammaticUpdateRef.current = false;
+        }, 50);
       }
     }
   };
@@ -818,13 +827,13 @@ const CodeEditor = ({
 
         // Only mark as dirty if the new content is different from the original content
         // AND the user has actually made changes (not just loading from server)
-        // const isDirty = isContentDirty(newContent, tab.originalContent);
+        const isDirty = isContentDirty(newContent, tab.originalContent);
 
         console.log("Updating tab content:", {
           tabName: tab.name,
           oldContentLength: tab.content.length,
           newContentLength: newContent.length,
-          // isDirty,
+          isDirty,
           contentChanged: tab.content !== newContent,
           originalContentLength: tab.originalContent.length,
           differsFromOriginal: newContent !== tab.originalContent,
@@ -835,6 +844,7 @@ const CodeEditor = ({
             return {
               ...tab,
               content: newContent,
+              isDirty,
             };
           }
           return tab;
