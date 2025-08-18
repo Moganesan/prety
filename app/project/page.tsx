@@ -38,7 +38,7 @@ import {
   FileInfo,
 } from "@/app/hooks/useProject";
 
-interface FileNode {
+interface  FileNode {
   name: string;
   type: "file" | "folder";
   children?: FileNode[];
@@ -171,7 +171,7 @@ const Project = () => {
     }
     return null;
   };
-
+ 
   const updateFileContent = (
     tree: FileNode[],
     path: string,

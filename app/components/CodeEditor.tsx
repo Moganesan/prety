@@ -73,7 +73,6 @@ const CodeEditor = ({
   deletedFiles,
 }: CodeEditorProps) => {
   const [openTabs, setOpenTabs] = useState<Tab[]>([]);
-  const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [cursorPosition, setCursorPosition] = useState({ line: 1, column: 1 });
   const editorRef = useRef<HTMLDivElement>(null);
   const editorViewRef = useRef<EditorView | null>(null);
@@ -81,6 +80,7 @@ const CodeEditor = ({
   const isTypingRef = useRef(false);
   const currentLanguageRef = useRef<string>("");
   const isProgrammaticUpdateRef = useRef(false);
+
 
   const [isDark, setIsDark] = useState(false);
 
@@ -331,18 +331,22 @@ const CodeEditor = ({
           isTypingRef.current = true;
           const newContent = update.state.doc.toString();
 
+          // Get active tab ID directly from selectedFile
+          const currentActiveTabId = selectedFile?.path;
+
           console.log("Editor content changed:", {
-            activeTabId,
+            activeTabId: currentActiveTabId,
             newContentLength: newContent.length,
             newContentPreview:
               newContent.substring(0, 50) +
               (newContent.length > 50 ? "..." : ""),
+            isProgrammaticUpdate: isProgrammaticUpdateRef.current,
           });
 
           // Only update the currently active tab
-          if (activeTabId) {
-            console.log("Updating content for active tab:", activeTabId);
-            updateTabContent(activeTabId, newContent);
+          if (currentActiveTabId) {
+            console.log("Updating content for active tab:", currentActiveTabId);
+            updateTabContent(currentActiveTabId, newContent);
           } else {
             console.warn("No active tab ID when content changed");
           }
@@ -394,6 +398,12 @@ const CodeEditor = ({
 
       // Only update if content is different
       if (currentContent !== content) {
+        console.log("Updating editor content programmatically:", {
+          currentLength: currentContent.length,
+          newLength: content.length,
+          activeTabId: selectedFile?.path,
+        });
+
         // Set flag to prevent update listener from firing
         isProgrammaticUpdateRef.current = true;
         
@@ -406,10 +416,11 @@ const CodeEditor = ({
         });
         editorViewRef.current.dispatch(transaction);
         
-        // Reset flag after a short delay
+        // Reset flag after a longer delay to ensure the update is complete
         setTimeout(() => {
           isProgrammaticUpdateRef.current = false;
-        }, 50);
+          console.log("Programmatic update flag reset");
+        }, 100); // Increased from 50ms to 100ms
       }
     }
   };
@@ -427,7 +438,7 @@ const CodeEditor = ({
           }
         : null,
       openTabsCount: openTabs.length,
-      activeTabId,
+      activeTabId: selectedFile?.path,
     });
     
     if (selectedFile && selectedFile.type === "file") {
@@ -467,8 +478,6 @@ const CodeEditor = ({
 
         setOpenTabs(prev => [...prev, newTab]);
 
-        // Set active tab immediately
-        setActiveTabId(tabId);
         console.log("New tab created and activated:", tabId);
       } else {
         // For existing tabs, we need to be more careful about content updates
@@ -516,13 +525,10 @@ const CodeEditor = ({
           );
         }
 
-        // Always set as active tab
-        setActiveTabId(tabId);
         console.log("Existing tab activated:", tabId);
       }
-    } else if (!selectedFile && activeTabId) {
-      console.log("No file selected, clearing active tab");
-      setActiveTabId(null);
+    } else if (!selectedFile) {
+      console.log("No file selected");
     }
   }, [
     selectedFile?.path,
@@ -550,11 +556,8 @@ const CodeEditor = ({
       })
     );
 
-    // Update active tab if it was the renamed one
-    if (activeTabId === oldPath) {
-      const newPath = oldPath.replace(selectedFile?.name || "", newName);
-      setActiveTabId(newPath);
-    }
+    // Note: No need to update active tab since it comes from selectedFile.path
+    // The parent component will handle the rename and update selectedFile accordingly
   };
 
   // Add function to handle file deletion in tabs
@@ -566,10 +569,8 @@ const CodeEditor = ({
     setOpenTabs(newTabs);
 
     // If the deleted file was the active tab, switch to another tab
-    if (activeTabId === path) {
+    if (selectedFile?.path === path) {
       if (newTabs.length > 0) {
-        setActiveTabId(newTabs[0].id);
-
         // Update parent component with the new active tab
         if (onFileSelect) {
           const newActiveTab = newTabs[0];
@@ -583,8 +584,6 @@ const CodeEditor = ({
           onFileSelect(fileNode);
         }
       } else {
-        setActiveTabId(null);
-
         // Destroy editor when all tabs are closed
         if (editorViewRef.current) {
           editorViewRef.current.destroy();
@@ -612,26 +611,31 @@ const CodeEditor = ({
 
   // Handle file deletion when selectedFile becomes null (file was deleted)
   useEffect(() => {
-    if (!selectedFile && activeTabId) {
-      // If selectedFile is null but we have an active tab, the file was deleted
-      handleFileDeleted(activeTabId);
+    if (!selectedFile) {
+      // If selectedFile is null, all tabs should be closed
+      setOpenTabs([]);
+      
+      // Destroy editor when no file is selected
+      if (editorViewRef.current) {
+        editorViewRef.current.destroy();
+        editorViewRef.current = null;
+      }
     }
   }, [selectedFile]);
 
   // Handle tab click to update parent component
   const handleTabClick = (tabId: string) => {
     console.log("handleTabClick called:", {
-      fromTabId: activeTabId,
+      fromTabId: selectedFile?.path,
       toTabId: tabId,
-      isDifferentTab: activeTabId !== tabId,
+      isDifferentTab: selectedFile?.path !== tabId,
     });
 
     // Only update if we're actually switching to a different tab
-    if (activeTabId !== tabId) {
-      // First, save any unsaved changes in the current tab before switching
-
-      // Now switch to the new tab
-      setActiveTabId(tabId);
+    if (selectedFile?.path !== tabId) {
+      // Set programmatic update flag to prevent content change listener from firing
+      // during tab switch
+      isProgrammaticUpdateRef.current = true;
 
       const tab = openTabs.find(tab => tab.id === tabId);
 
@@ -651,6 +655,12 @@ const CodeEditor = ({
         };
         onFileSelect(fileNode);
       }
+
+      // Reset the flag after a delay to allow the editor to update
+      setTimeout(() => {
+        isProgrammaticUpdateRef.current = false;
+        console.log("Tab switch programmatic update flag reset");
+      }, 150); // Longer delay for tab switches
     }
   };
 
@@ -660,7 +670,7 @@ const CodeEditor = ({
       ? openTabs.find(
           tab => tab.id === (selectedFile.path || selectedFile.name)
         )
-      : openTabs.find(tab => tab.id === activeTabId);
+      : null;
 
   // Update editor when active tab changes
   useEffect(() => {
@@ -747,6 +757,8 @@ const CodeEditor = ({
     }
   }, [activeTab?.id, activeTab?.language, activeTab?.content]); // Include content to update editor when content changes
 
+
+
   // Handle theme changes separately
   useEffect(() => {
     if (activeTab && editorRef.current && editorViewRef.current) {
@@ -761,13 +773,10 @@ const CodeEditor = ({
 
     setOpenTabs(newTabs);
 
-    if (activeTabId === tabId) {
+    if (selectedFile?.path === tabId) {
       if (newTabs.length > 0) {
-        const newActiveTabId = newTabs[0].id;
-        setActiveTabId(newActiveTabId);
-
         // Only update parent component if we're switching to a different tab
-        if (onFileSelect && newActiveTabId !== tabId) {
+        if (onFileSelect) {
           const newActiveTab = newTabs[0];
           const fileNode: FileNode = {
             name: newActiveTab.name,
@@ -780,8 +789,6 @@ const CodeEditor = ({
           onFileSelect(fileNode);
         }
       } else {
-        setActiveTabId(null);
-
         // Destroy editor when all tabs are closed
         if (editorViewRef.current) {
           editorViewRef.current.destroy();
@@ -797,14 +804,27 @@ const CodeEditor = ({
     }
   };
 
-  // Update tab content
+    // Update tab content
   const updateTabContent = (tabId: string, newContent: string) => {
     console.log("updateTabContent called:", {
       tabId,
+      activeTabId: selectedFile?.path,
       newContentLength: newContent.length,
       newContentPreview:
         newContent.substring(0, 50) + (newContent.length > 50 ? "..." : ""),
     });
+
+    // CRITICAL FIX: Only update if this is actually the active tab
+    // This prevents updating the wrong tab when switching between tabs
+    if (tabId !== selectedFile?.path) {
+      console.warn("Attempting to update non-active tab, ignoring:", {
+        tabId,
+        activeTabId: selectedFile?.path,
+        tabName: openTabs.find(t => t.id === tabId)?.name,
+        activeTabName: openTabs.find(t => t.id === selectedFile?.path)?.name,
+      });
+      return;
+    }
 
     // Clear previous timeout if it exists
     if (updateTimeoutRef.current) {
@@ -864,7 +884,7 @@ const CodeEditor = ({
             type: selectedFile.type,
           }
         : null,
-      activeTabId,
+      activeTabId: selectedFile?.path,
       openTabs: openTabs.length,
     });
 
@@ -914,11 +934,11 @@ const CodeEditor = ({
         }
 
         // CRITICAL: Validate that we're saving the correct file
-        if (activeTabId !== tabId) {
+        if (selectedFile.path !== tabId) {
           console.error(
             "Active tab mismatch - not saving to prevent wrong file save",
             {
-              activeTabId,
+              activeTabId: selectedFile.path,
               targetTabId: tabId,
               selectedFilePath: selectedFile.path,
             }
@@ -927,14 +947,14 @@ const CodeEditor = ({
         }
 
         // Additional validation: ensure the content belongs to the correct file
-        const currentTab = openTabs.find(tab => tab.id === activeTabId);
+        const currentTab = openTabs.find(tab => tab.id === selectedFile.path);
         if (!currentTab || currentTab.name !== selectedFile.name) {
           console.error(
             "Tab name mismatch - not saving to prevent wrong file save",
             {
               currentTabName: currentTab?.name,
               selectedFileName: selectedFile.name,
-              activeTabId,
+              activeTabId: selectedFile.path,
             }
           );
           return;
@@ -972,7 +992,7 @@ const CodeEditor = ({
     } else {
       console.warn("No selected file to save");
     }
-  }, [openTabs, selectedFile, onSaveFile, activeTabId]);
+  }, [openTabs, selectedFile, onSaveFile]);
 
   // Copy current tab content
   const copyCurrentTabContent = () => {
@@ -1031,7 +1051,7 @@ const CodeEditor = ({
             <div
               key={tab.uniqueId}
               className={`group flex items-center px-5 py-3 space-x-2 text-sm cursor-pointer transition-colors flex-shrink-0 ${
-                activeTabId === tab.id
+                selectedFile?.path === tab.id
                   ? isDark
                     ? "bg-[#22252F] text-white relative"
                     : "bg-white text-black relative"
@@ -1046,7 +1066,7 @@ const CodeEditor = ({
                 }
               }}
             >
-              {activeTabId === tab.id && (
+              {selectedFile?.path === tab.id && (
                 <div
                   style={{
                     position: "absolute",
