@@ -80,6 +80,7 @@ const CodeEditor = ({
   const isTypingRef = useRef(false);
   const currentLanguageRef = useRef<string>("");
   const isProgrammaticUpdateRef = useRef(false);
+  const currentActiveTabIdRef = useRef<string | null>(null);
 
 
   const [isDark, setIsDark] = useState(false);
@@ -331,11 +332,12 @@ const CodeEditor = ({
           isTypingRef.current = true;
           const newContent = update.state.doc.toString();
 
-          // Get active tab ID directly from selectedFile
-          const currentActiveTabId = selectedFile?.path;
+          // Get active tab ID from ref to avoid closure issues
+          const currentActiveTabId = currentActiveTabIdRef.current;
 
           console.log("Editor content changed:", {
             activeTabId: currentActiveTabId,
+            selectedFilePath: selectedFile?.path,
             newContentLength: newContent.length,
             newContentPreview:
               newContent.substring(0, 50) +
@@ -424,6 +426,11 @@ const CodeEditor = ({
       }
     }
   };
+
+  // Update current active tab ID ref when selectedFile changes
+  useEffect(() => {
+    currentActiveTabIdRef.current = selectedFile?.path || selectedFile?.name || null;
+  }, [selectedFile?.path, selectedFile?.name]);
 
   // Open a new tab when a file is selected
   useEffect(() => {
@@ -808,7 +815,7 @@ const CodeEditor = ({
   const updateTabContent = (tabId: string, newContent: string) => {
     console.log("updateTabContent called:", {
       tabId,
-      activeTabId: selectedFile?.path,
+      activeTabId: currentActiveTabIdRef.current,
       newContentLength: newContent.length,
       newContentPreview:
         newContent.substring(0, 50) + (newContent.length > 50 ? "..." : ""),
@@ -816,12 +823,12 @@ const CodeEditor = ({
 
     // CRITICAL FIX: Only update if this is actually the active tab
     // This prevents updating the wrong tab when switching between tabs
-    if (tabId !== selectedFile?.path) {
+    if (tabId !== currentActiveTabIdRef.current) {
       console.warn("Attempting to update non-active tab, ignoring:", {
         tabId,
-        activeTabId: selectedFile?.path,
+        activeTabId: currentActiveTabIdRef.current,
         tabName: openTabs.find(t => t.id === tabId)?.name,
-        activeTabName: openTabs.find(t => t.id === selectedFile?.path)?.name,
+        activeTabName: openTabs.find(t => t.id === currentActiveTabIdRef.current)?.name,
       });
       return;
     }
