@@ -66,8 +66,10 @@ const Project = () => {
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [explorerWidth, setExplorerWidth] = useState(180);
+  const [previewWidth, setPreviewWidth] = useState(400);
   const [isResizing, setIsResizing] = useState(false);
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
+  const [isPreviewResizing, setIsPreviewResizing] = useState(false);
   const [activeMode, setActiveMode] = useState<'chat' | 'editor'>('chat');
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
@@ -188,8 +190,6 @@ const Project = () => {
     setIsDark(isDarkMode);
   }, []);
 
-
-
   // Monitor project status and update loading steps
   useEffect(() => {
     if (!projectId || !isLoading) return;
@@ -259,6 +259,10 @@ const Project = () => {
       return () => clearTimeout(timer);
     }
   }, [deletedFiles]);
+
+  useEffect(() => {
+    console.log("selectedFileData Changed", selectedFileData);
+  }, [selectedFileData]);
 
 
 
@@ -659,9 +663,31 @@ const Project = () => {
     [isExplorerResizing, sidebarWidth]
   );
 
+  // Preview resize handlers
+  const handlePreviewMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsPreviewResizing(true);
+  };
+
+  const handlePreviewMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (!isPreviewResizing) return;
+
+      const newWidth = window.innerWidth - e.clientX;
+      const minWidth = 300;
+      const maxWidth = 800;
+
+      if (newWidth >= minWidth && newWidth <= maxWidth) {
+        setPreviewWidth(newWidth);
+      }
+    },
+    [isPreviewResizing]
+  );
+
   const handleMouseUp = useCallback(() => {
     setIsResizing(false);
     setIsExplorerResizing(false);
+    setIsPreviewResizing(false);
   }, []);
 
   useEffect(() => {
@@ -687,6 +713,18 @@ const Project = () => {
       };
     }
   }, [isExplorerResizing, handleExplorerMouseMove, handleMouseUp]);
+
+  useEffect(() => {
+    if (isPreviewResizing) {
+      document.addEventListener("mousemove", handlePreviewMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+
+      return () => {
+        document.removeEventListener("mousemove", handlePreviewMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+      };
+    }
+  }, [isPreviewResizing, handlePreviewMouseMove, handleMouseUp]);
 
 
 
@@ -980,7 +1018,7 @@ const Project = () => {
                   <Chatbot isDark={isDark} />
                 </div>
 
-                {/* Resize Handle */}
+                {/* Chat Resize Handle */}
                 <div
                   className="w-1 cursor-col-resize"
                   style={{
@@ -990,7 +1028,7 @@ const Project = () => {
                   onMouseDown={handleMouseDown}
                 />
 
-                {/* Preview Window - Take remaining space */}
+                {/* Preview Window - Chat Mode (Fixed Width) */}
                 <div
                   style={{
                     flex: 1,
@@ -1105,13 +1143,22 @@ const Project = () => {
                   />
                 </div>
 
+                {/* Preview Resize Handle - Only in Editor Mode */}
+                <div
+                  className="w-1 cursor-col-resize"
+                  style={{
+                    background: isPreviewResizing ? "#23242d" : "#23242d",
+                    cursor: "col-resize",
+                  }}
+                  onMouseDown={handlePreviewMouseDown}
+                />
 
-
-                {/* Preview Window - Take remaining space */}
+                {/* Preview Window - Editor Mode (Resizable) */}
                 <div
                   style={{
-                    flex: 1,
+                    width: previewWidth,
                     minWidth: 300,
+                    maxWidth: 800,
                   }}
                 >
                   <div
