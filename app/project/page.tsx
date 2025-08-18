@@ -38,13 +38,15 @@ import {
   FileInfo,
 } from "@/app/hooks/useProject";
 
-interface  FileNode {
+// File structure interface - matches what the components expect
+interface FileNode {
   name: string;
   type: "file" | "folder";
+  path?: string; // Optional to match component expectations
+  language?: string;
   children?: FileNode[];
   content?: string;
-  language?: string;
-  path?: string;
+  isLoading?: boolean;
 }
 
 // Loading step interface
@@ -55,28 +57,6 @@ interface LoadingStep {
   status: "pending" | "loading" | "completed" | "error";
   icon: React.ReactNode;
 }
-
-// Backend file structure interface
-interface BackendFile {
-  name: string;
-  type: "file" | "folder";
-  path: string;
-  language?: string;
-  children?: BackendFile[];
-}
-
-// Convert backend file structure to FileNode format
-const convertBackendFileToFileNode = (file: BackendFile): FileNode => {
-  return {
-    name: file.name,
-    type: file.type === "folder" ? "folder" : "file",
-    path: file.path,
-    language: file.language,
-    children: file.children
-      ? file.children.map(convertBackendFileToFileNode)
-      : undefined,
-  };
-};
 
 const Project = () => {
   const searchParams = useSearchParams();
@@ -265,8 +245,8 @@ const Project = () => {
   useEffect(() => {
     if (filesData?.data?.listFiles) {
       const files = filesData.data.listFiles;
-      const tree = files.map(convertBackendFileToFileNode);
-      setFileTree(tree);
+      // Use backend data directly since it matches our FileNode structure
+      setFileTree(files);
     }
   }, [filesData]);
 
