@@ -1,6 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
-import React from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import {
   Folder,
@@ -8,6 +7,7 @@ import {
   ChevronRight,
   ChevronDown,
   MoreHorizontal,
+  Loader2,
 } from "lucide-react";
 import { getFileIcon, setCursorToEnd } from "@/app/lib/fileIcons";
 import { FileExplorerContextMenu } from "./FileExplorerContextMenu";
@@ -31,7 +31,9 @@ interface FileExplorerProps {
   onDeleteFile?: (path: string) => void;
   expandedFolders?: Set<string>;
   onExpandedFoldersChange?: (expandedFolders: Set<string>) => void;
-  isLoading?: boolean; // Add loading state
+  isLoading?: boolean; // General loading state
+  isCreatingFile?: boolean; // File creation loading state
+  isDeletingFile?: boolean; // File deletion loading state
 }
 
 const FileExplorer = ({
@@ -45,6 +47,8 @@ const FileExplorer = ({
   expandedFolders: externalExpandedFolders,
   onExpandedFoldersChange,
   isLoading = false,
+  isCreatingFile = false,
+  isDeletingFile = false,
 }: FileExplorerProps) => {
   const [internalExpandedFolders, setInternalExpandedFolders] = useState<
     Set<string>
@@ -54,6 +58,15 @@ const FileExplorer = ({
   const [editValue, setEditValue] = useState("");
   const [showThreeDots, setShowThreeDots] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // New state for filename dialog
+  const [showFilenameDialog, setShowFilenameDialog] = useState(false);
+  const [filenameDialogValue, setFilenameDialogValue] = useState("");
+  const [pendingFileCreation, setPendingFileCreation] = useState<{
+    type: "file" | "folder";
+    parentPath: string;
+  } | null>(null);
+  const filenameDialogRef = useRef<HTMLInputElement>(null);
 
   // Use external expanded folders if provided, otherwise use internal state
   const expandedFolders = externalExpandedFolders || internalExpandedFolders;
@@ -92,6 +105,16 @@ const FileExplorer = ({
       }, 0);
     }
   }, [editingNode]);
+
+  // Focus filename dialog input when it opens
+  useEffect(() => {
+    if (showFilenameDialog && filenameDialogRef.current) {
+      setTimeout(() => {
+        filenameDialogRef.current?.focus();
+        filenameDialogRef.current?.select();
+      }, 0);
+    }
+  }, [showFilenameDialog]);
 
   const toggleFolder = (folderPath: string) => {
     const newExpanded = new Set(expandedFolders);
@@ -144,34 +167,52 @@ const FileExplorer = ({
   };
 
   const handleAddFile = (folderPath: string) => {
-    // Create a temporary file with a placeholder name
-    const tempFileName = "New File";
-
-    if (onAddFile) {
-      onAddFile(folderPath, tempFileName);
-
-      // Start editing the new file immediately
-      const newFilePath = `${folderPath}/${tempFileName}`;
-      setTimeout(() => {
-        setEditingNode(newFilePath);
-        setEditValue(tempFileName);
-      }, 100); // Small delay to ensure the file is created
-    }
+    // Step 1: Show filename dialog
+    setPendingFileCreation({ type: "file", parentPath: folderPath });
+    setFilenameDialogValue("");
+    setShowFilenameDialog(true);
   };
 
   const handleAddFolder = (folderPath: string) => {
-    // Create a temporary folder with a placeholder name
-    const tempFolderName = "New Folder";
+    // Step 1: Show filename dialog
+    setPendingFileCreation({ type: "folder", parentPath: folderPath });
+    setFilenameDialogValue("");
+    setShowFilenameDialog(true);
+  };
 
-    if (onAddFolder) {
-      onAddFolder(folderPath, tempFolderName);
+  // Dialog handlers
+  const handleFilenameDialogSubmit = () => {
+    if (!pendingFileCreation || !filenameDialogValue) return;
 
-      // Start editing the new folder immediately
-      const newFolderPath = `${folderPath}/${tempFolderName}`;
-      setTimeout(() => {
-        setEditingNode(newFolderPath);
-        setEditValue(tempFolderName);
-      }, 100); // Small delay to ensure the folder is created
+    const { type, parentPath } = pendingFileCreation;
+    const name = filenameDialogValue;
+
+    // Step 2: Create file/folder in backend
+    if (type === "file" && onAddFile) {
+      onAddFile(parentPath, name);
+    } else if (type === "folder" && onAddFolder) {
+      onAddFolder(parentPath, name);
+    }
+
+    // Close dialog
+    setShowFilenameDialog(false);
+    setPendingFileCreation(null);
+    setFilenameDialogValue("");
+  };
+
+  const handleFilenameDialogCancel = () => {
+    setShowFilenameDialog(false);
+    setPendingFileCreation(null);
+    setFilenameDialogValue("");
+  };
+
+  const handleFilenameDialogKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleFilenameDialogSubmit();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      handleFilenameDialogCancel();
     }
   };
 
@@ -319,11 +360,11 @@ const FileExplorer = ({
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <div className="text-center">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-lovable-purple mx-auto mb-2"></div>
+                <Loader2 className="h-6 w-6 animate-spin text-lovable-purple mx-auto mb-2" />
                 <p
                   className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
                 >
-                  Loading files...
+                  {isCreatingFile ? "Creating file..." : isDeletingFile ? "Deleting file..." : "Loading files..."}
                 </p>
               </div>
             </div>
@@ -332,6 +373,71 @@ const FileExplorer = ({
           )}
         </div>
       </ScrollArea>
+
+      {/* Filename Dialog */}
+      {showFilenameDialog && (
+        <div className="fixed inset-0 z-50">
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black opacity-50"></div>
+          {/* Dialog */}
+          <div className="relative h-full flex items-center justify-center">
+            <div className={`p-6 rounded-lg shadow-lg max-w-md w-full mx-4 ${
+              isDark ? "bg-gray-100 text-gray-900" : "bg-white text-gray-900"
+            }`}>
+              <h3 className="text-lg font-medium mb-4">
+                Create New {pendingFileCreation?.type === "folder" ? "Folder" : "File"}
+              </h3>
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-2">
+                  {pendingFileCreation?.type === "folder" ? "Folder" : "File"} Name:
+                </label>
+                <input
+                  ref={filenameDialogRef}
+                  type="text"
+                  value={filenameDialogValue}
+                  onChange={(e) => {
+                    // Don't allow spaces
+                    const value = e.target.value.replace(/\s/g, '');
+                    setFilenameDialogValue(value);
+                  }}
+                  onKeyDown={handleFilenameDialogKeyDown}
+                  className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    isDark 
+                      ? "bg-white border-gray-300 text-gray-900" 
+                      : "bg-white border-gray-300 text-gray-900"
+                  }`}
+                  placeholder={`Enter ${pendingFileCreation?.type === "folder" ? "folder" : "file"} name...`}
+                />
+              </div>
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={handleFilenameDialogCancel}
+                  className={`px-4 py-2 rounded-md text-sm font-medium ${
+                    isDark
+                      ? "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                      : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleFilenameDialogSubmit}
+                  disabled={!filenameDialogValue}
+                  className={`px-4 py-2 rounded-md text-sm font-medium ${
+                    filenameDialogValue
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
+                      : isDark
+                        ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                  }`}
+                >
+                  Create
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

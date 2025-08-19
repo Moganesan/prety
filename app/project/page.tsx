@@ -70,7 +70,7 @@ const Project = () => {
   const [isResizing, setIsResizing] = useState(false);
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
   const [isPreviewResizing, setIsPreviewResizing] = useState(false);
-  const [activeMode, setActiveMode] = useState<'chat' | 'editor'>('chat');
+  const [activeMode, setActiveMode] = useState<"chat" | "editor">("chat");
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
@@ -79,6 +79,8 @@ const Project = () => {
   const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [previewKey, setPreviewKey] = useState(0); // For forcing iframe refresh
+  const [isCreatingFile, setIsCreatingFile] = useState(false);
+  const [isDeletingFile, setIsDeletingFile] = useState(false);
 
   const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([
     {
@@ -153,7 +155,7 @@ const Project = () => {
     }
     return null;
   };
- 
+
   const updateFileContent = (
     tree: FileNode[],
     path: string,
@@ -260,12 +262,6 @@ const Project = () => {
     }
   }, [deletedFiles]);
 
-  useEffect(() => {
-    console.log("selectedFileData Changed", selectedFileData);
-  }, [selectedFileData]);
-
-
-
   const selectedFile = selectedFilePath
     ? findFileNode(fileTree, selectedFilePath)
     : null;
@@ -277,12 +273,15 @@ const Project = () => {
       hasFileData: !!selectedFileData?.data?.readFile,
       selectedFilePath,
       fileContentLoading,
-      selectedFileDataPath: selectedFileData?.data?.readFile ? "has content" : "no content",
+      selectedFileDataPath: selectedFileData?.data?.readFile
+        ? "has content"
+        : "no content",
     });
 
     // Only return content if it matches the currently selected file path
     // This prevents returning stale content from previous file selections
-    const isContentForCurrentFile = selectedFileData?.data?.readFile && 
+    const isContentForCurrentFile =
+      selectedFileData?.data?.readFile &&
       selectedFile?.path === selectedFilePath;
 
     // If we have a selected file but no content yet, return the file with loading state
@@ -330,7 +329,6 @@ const Project = () => {
     fileContentLoading,
   ]);
 
-
   const handleFileSelect = (file: FileNode | null) => {
     console.log("handleFileSelect called:", {
       file: file ? { name: file.name, path: file.path, type: file.type } : null,
@@ -369,7 +367,7 @@ const Project = () => {
         from: selectedFilePath,
         to: targetPath,
       });
-      
+
       setSelectedFilePath(targetPath);
     } else {
       console.log("File path unchanged, skipping update");
@@ -470,11 +468,13 @@ const Project = () => {
 
     console.log(`Adding file ${fileName} to ${parentPath}`);
 
-    const newExpandedFolders = new Set(expandedFolders);
-    newExpandedFolders.add(parentPath);
-    setExpandedFolders(newExpandedFolders);
+    setIsCreatingFile(true);
 
     try {
+      const newExpandedFolders = new Set(expandedFolders);
+      newExpandedFolders.add(parentPath);
+      setExpandedFolders(newExpandedFolders);
+
       const newFilePath = `${parentPath}/${fileName}`;
       await createFileMutation.mutateAsync({
         projectId,
@@ -515,6 +515,8 @@ const Project = () => {
       });
     } catch (error) {
       console.error("Failed to create file:", error);
+    } finally {
+      setIsCreatingFile(false);
     }
   };
 
@@ -523,11 +525,13 @@ const Project = () => {
 
     console.log(`Adding folder ${folderName} to ${parentPath}`);
 
-    const newExpandedFolders = new Set(expandedFolders);
-    newExpandedFolders.add(parentPath);
-    setExpandedFolders(newExpandedFolders);
+    setIsCreatingFile(true);
 
     try {
+      const newExpandedFolders = new Set(expandedFolders);
+      newExpandedFolders.add(parentPath);
+      setExpandedFolders(newExpandedFolders);
+
       const newFolderPath = `${parentPath}/${folderName}`;
       await createFileMutation.mutateAsync({
         projectId,
@@ -567,6 +571,8 @@ const Project = () => {
       });
     } catch (error) {
       console.error("Failed to create folder:", error);
+    } finally {
+      setIsCreatingFile(false);
     }
   };
 
@@ -574,6 +580,8 @@ const Project = () => {
     if (!projectId) return;
 
     console.log(`Deleting file/folder: ${path}`);
+
+    setIsDeletingFile(true);
 
     try {
       await deleteFileMutation.mutateAsync({
@@ -600,6 +608,8 @@ const Project = () => {
       setDeletedFiles(prev => new Set([...prev, path]));
     } catch (error) {
       console.error("Failed to delete file:", error);
+    } finally {
+      setIsDeletingFile(false);
     }
   };
 
@@ -726,8 +736,6 @@ const Project = () => {
     }
   }, [isPreviewResizing, handlePreviewMouseMove, handleMouseUp]);
 
-
-
   // Sidebar Component
   const Sidebar = () => (
     <div
@@ -735,13 +743,13 @@ const Project = () => {
     >
       {/* AI Chat Toggle */}
       <button
-        onClick={() => setActiveMode('chat')}
+        onClick={() => setActiveMode("chat")}
         className={`w-10 h-10 rounded-lg mb-4 flex items-center justify-center transition-all duration-200 ${
-          activeMode === 'chat'
-            ? 'bg-lovable-purple text-white'
+          activeMode === "chat"
+            ? "bg-lovable-purple text-white"
             : isDark
-              ? 'text-gray-400 hover:text-white hover:bg-gray-800'
-              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+              ? "text-gray-400 hover:text-white hover:bg-gray-800"
+              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
         }`}
         title="AI Chat"
       >
@@ -750,13 +758,13 @@ const Project = () => {
 
       {/* Code Editor Toggle */}
       <button
-        onClick={() => setActiveMode('editor')}
+        onClick={() => setActiveMode("editor")}
         className={`w-10 h-10 rounded-lg mb-4 flex items-center justify-center transition-all duration-200 ${
-          activeMode === 'editor'
-            ? 'bg-lovable-purple text-white'
+          activeMode === "editor"
+            ? "bg-lovable-purple text-white"
             : isDark
-              ? 'text-gray-400 hover:text-white hover:bg-gray-800'
-              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+              ? "text-gray-400 hover:text-white hover:bg-gray-800"
+              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
         }`}
         title="Code Editor"
       >
@@ -764,14 +772,16 @@ const Project = () => {
       </button>
 
       {/* Divider */}
-      <div className={`w-8 h-px mb-4 ${isDark ? "bg-gray-700" : "bg-gray-300"}`} />
+      <div
+        className={`w-8 h-px mb-4 ${isDark ? "bg-gray-700" : "bg-gray-300"}`}
+      />
 
       {/* AI Features */}
       <button
         className={`w-10 h-10 rounded-lg mb-2 flex items-center justify-center transition-all duration-200 ${
           isDark
-            ? 'text-gray-400 hover:text-white hover:bg-gray-800'
-            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            ? "text-gray-400 hover:text-white hover:bg-gray-800"
+            : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
         }`}
         title="AI Features"
       >
@@ -782,8 +792,8 @@ const Project = () => {
       <button
         className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-200 ${
           isDark
-            ? 'text-gray-400 hover:text-white hover:bg-gray-800'
-            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            ? "text-gray-400 hover:text-white hover:bg-gray-800"
+            : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
         }`}
         title="Help"
       >
@@ -1005,7 +1015,7 @@ const Project = () => {
           {/* Content Area */}
           <div className="flex-1 flex overflow-hidden">
             {/* Chat Mode */}
-            {activeMode === 'chat' && (
+            {activeMode === "chat" && (
               <>
                 {/* Chat Interface */}
                 <div
@@ -1057,7 +1067,9 @@ const Project = () => {
                           size="sm"
                           onClick={refreshPreview}
                           title="Refresh Preview"
-                          className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+                          className={
+                            isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"
+                          }
                         >
                           <RefreshCw className="h-4 w-4" />
                         </Button>
@@ -1080,12 +1092,19 @@ const Project = () => {
                       ) : (
                         <div className="flex items-center justify-center h-full">
                           <div className="text-center">
-                            <Eye className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`} />
-                            <p className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}>
+                            <Eye
+                              className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                            />
+                            <p
+                              className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                            >
                               Preview Not Available
                             </p>
-                            <p className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}>
-                              The preview URL will appear here once the project is ready
+                            <p
+                              className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                            >
+                              The preview URL will appear here once the project
+                              is ready
                             </p>
                           </div>
                         </div>
@@ -1097,7 +1116,7 @@ const Project = () => {
             )}
 
             {/* Editor Mode */}
-            {activeMode === 'editor' && (
+            {activeMode === "editor" && (
               <>
                 {/* File Explorer */}
                 <div
@@ -1117,7 +1136,7 @@ const Project = () => {
                     onDeleteFile={handleDeleteFile}
                     expandedFolders={expandedFolders}
                     onExpandedFoldersChange={setExpandedFolders}
-                    isLoading={filesLoading}
+                    isLoading={filesLoading || isCreatingFile || isDeletingFile}
                   />
                 </div>
 
@@ -1183,7 +1202,9 @@ const Project = () => {
                           size="sm"
                           onClick={refreshPreview}
                           title="Refresh Preview"
-                          className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
+                          className={
+                            isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"
+                          }
                         >
                           <RefreshCw className="h-4 w-4" />
                         </Button>
@@ -1206,12 +1227,19 @@ const Project = () => {
                       ) : (
                         <div className="flex items-center justify-center h-full">
                           <div className="text-center">
-                            <Eye className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`} />
-                            <p className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}>
+                            <Eye
+                              className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                            />
+                            <p
+                              className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                            >
                               Preview Not Available
                             </p>
-                            <p className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}>
-                              The preview URL will appear here once the project is ready
+                            <p
+                              className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                            >
+                              The preview URL will appear here once the project
+                              is ready
                             </p>
                           </div>
                         </div>
