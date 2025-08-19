@@ -130,6 +130,18 @@ export const DELETE_FILE_MUTATION = `
   }
 `;
 
+export const RENAME_FILE_MUTATION = `
+  mutation RenameFile($projectId: String!, $oldPath: String!, $newPath: String!) {
+    renameFile(input: { projectId: $projectId, oldPath: $oldPath, newPath: $newPath }) {
+      success
+      oldPath
+      newPath
+      itemType
+      message
+    }
+  }
+`;
+
 export const RUN_COMMAND_MUTATION = `
   mutation RunCommand($projectId: String!, $command: String!, $cwd: String!) {
     runCommand(input: { projectId: $projectId, command: $command, cwd: $cwd }) {
@@ -278,6 +290,19 @@ export const deleteFile = async (projectId: string, filePath: string) => {
         variables: {
             projectId: projectId,
             filePath: filePath,
+        },
+    });
+
+    return response.data;
+};
+
+export const renameFile = async (projectId: string, oldPath: string, newPath: string) => {
+    const response = await client.post("", {
+        query: RENAME_FILE_MUTATION,
+        variables: {
+            projectId: projectId,
+            oldPath: oldPath,
+            newPath: newPath,
         },
     });
 

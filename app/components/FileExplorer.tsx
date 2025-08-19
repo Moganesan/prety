@@ -54,10 +54,7 @@ const FileExplorer = ({
     Set<string>
   >(new Set(["src"]));
   const [isDark, setIsDark] = useState(false);
-  const [editingNode, setEditingNode] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState("");
   const [showThreeDots, setShowThreeDots] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   // New state for filename dialog
   const [showFilenameDialog, setShowFilenameDialog] = useState(false);
@@ -67,6 +64,16 @@ const FileExplorer = ({
     parentPath: string;
   } | null>(null);
   const filenameDialogRef = useRef<HTMLInputElement>(null);
+
+  // New state for rename dialog
+  const [showRenameDialog, setShowRenameDialog] = useState(false);
+  const [renameDialogValue, setRenameDialogValue] = useState("");
+  const [pendingRename, setPendingRename] = useState<{
+    oldPath: string;
+    oldName: string;
+    type: "file" | "folder";
+  } | null>(null);
+  const renameDialogRef = useRef<HTMLInputElement>(null);
 
   // Use external expanded folders if provided, otherwise use internal state
   const expandedFolders = externalExpandedFolders || internalExpandedFolders;
@@ -96,15 +103,7 @@ const FileExplorer = ({
     return () => observer.disconnect();
   }, []);
 
-  // Focus input when editing starts
-  useEffect(() => {
-    if (editingNode && inputRef.current) {
-      // Use setTimeout to ensure the input is rendered before setting cursor position
-      setTimeout(() => {
-        setCursorToEnd(inputRef.current!);
-      }, 0);
-    }
-  }, [editingNode]);
+
 
   // Focus filename dialog input when it opens
   useEffect(() => {
@@ -115,6 +114,16 @@ const FileExplorer = ({
       }, 0);
     }
   }, [showFilenameDialog]);
+
+  // Focus rename dialog input when it opens
+  useEffect(() => {
+    if (showRenameDialog && renameDialogRef.current) {
+      setTimeout(() => {
+        renameDialogRef.current?.focus();
+        renameDialogRef.current?.select();
+      }, 0);
+    }
+  }, [showRenameDialog]);
 
   const toggleFolder = (folderPath: string) => {
     const newExpanded = new Set(expandedFolders);
@@ -127,44 +136,17 @@ const FileExplorer = ({
   };
 
   const startRename = (node: FileNode) => {
-    setEditingNode(node.path || node.name);
-    setEditValue(node.name);
+    // Step 1: Show rename dialog
+    setPendingRename({
+      oldPath: node.path || node.name,
+      oldName: node.name,
+      type: node.type,
+    });
+    setRenameDialogValue(node.name);
+    setShowRenameDialog(true);
   };
 
-  const handleRename = (node: FileNode) => {
-    if (editValue.trim() && editValue !== node.name) {
-      if (onRenameFile) {
-        onRenameFile(node.path || node.name, editValue.trim());
-      }
-    } else if (
-      !editValue.trim() &&
-      (node.name === "New File" || node.name === "New Folder")
-    ) {
-      // If user leaves the name empty for a newly created item, we should delete it
-      if (onDeleteFile) {
-        onDeleteFile(node.path || node.name);
-      }
-    }
-    setEditingNode(null);
-    setEditValue("");
-  };
 
-  const handleRenameKeyDown = (e: React.KeyboardEvent, node: FileNode) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleRename(node);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      // If it's a newly created item and user presses Escape, we could delete it
-      // For now, just cancel editing
-      setEditingNode(null);
-      setEditValue("");
-    }
-  };
-
-  const handleRenameBlur = (node: FileNode) => {
-    handleRename(node);
-  };
 
   const handleAddFile = (folderPath: string) => {
     // Step 1: Show filename dialog
@@ -216,6 +198,40 @@ const FileExplorer = ({
     }
   };
 
+  // Rename dialog handlers
+  const handleRenameDialogSubmit = () => {
+    if (!pendingRename || !renameDialogValue) return;
+
+    const { oldPath, oldName, type } = pendingRename;
+    const newName = renameDialogValue;
+
+    // Step 2: Rename file/folder in backend
+    if (onRenameFile) {
+      onRenameFile(oldPath, newName);
+    }
+
+    // Close dialog
+    setShowRenameDialog(false);
+    setPendingRename(null);
+    setRenameDialogValue("");
+  };
+
+  const handleRenameDialogCancel = () => {
+    setShowRenameDialog(false);
+    setPendingRename(null);
+    setRenameDialogValue("");
+  };
+
+  const handleRenameDialogKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleRenameDialogSubmit();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      handleRenameDialogCancel();
+    }
+  };
+
   // Ensure all file and folder icons use h-4 w-4 for 16px size
   const getFolderIcon = (file: FileNode) => {
     return expandedFolders.has(file.path || file.name) ? (
@@ -228,7 +244,6 @@ const FileExplorer = ({
   const renderFileNode = (node: FileNode, depth: number = 0) => {
     const isExpanded = expandedFolders.has(node.path || node.name);
     const isSelected = selectedFile?.path === node.path;
-    const isEditing = editingNode === (node.path || node.name);
     const isFolder = node.type === "folder";
 
     return (
@@ -253,26 +268,20 @@ const FileExplorer = ({
         >
           <div
             className={`group flex items-center space-x-2 py-1 px-1 cursor-pointer text-md rounded-md transition-colors ${
-              isEditing
+              isSelected
                 ? isDark
-                  ? "bg-blue-500/20 text-blue-200 border border-blue-400/50"
-                  : "bg-blue-100/80 text-blue-800 border border-blue-300/60"
-                : isSelected
-                  ? isDark
-                    ? "bg-[#22252F] text-white"
-                    : "bg-blue-100 text-blue-900"
-                  : isDark
-                    ? "text-gray-300 hover:bg-gray-700"
-                    : "text-gray-700 hover:bg-gray-200"
+                  ? "bg-[#22252F] text-white"
+                  : "bg-blue-100 text-blue-900"
+                : isDark
+                  ? "text-gray-300 hover:bg-gray-700"
+                  : "text-gray-700 hover:bg-gray-200"
             }`}
             style={{ paddingLeft: `${depth * 16 + 8}px` }}
             onClick={() => {
-              if (!isEditing) {
-                if (node.type === "folder") {
-                  toggleFolder(node.path || node.name);
-                } else {
-                  onFileSelect(node);
-                }
+              if (node.type === "folder") {
+                toggleFolder(node.path || node.name);
+              } else {
+                onFileSelect(node);
               }
             }}
             onMouseEnter={() => {
@@ -294,27 +303,7 @@ const FileExplorer = ({
             {node.type === "folder"
               ? getFolderIcon(node)
               : getFileIcon(node.name)}
-            {isEditing ? (
-              <input
-                ref={inputRef}
-                type="text"
-                value={editValue}
-                onChange={e => setEditValue(e.target.value)}
-                onKeyDown={e => handleRenameKeyDown(e, node)}
-                onBlur={() => handleRenameBlur(node)}
-                className={`bg-transparent border-none outline-none flex-1 min-w-0 ${
-                  isDark ? "text-blue-200" : "text-blue-800"
-                }`}
-                style={{
-                  fontFamily: "inherit",
-                  fontSize: "inherit",
-                  background: "transparent",
-                }}
-                onClick={e => e.stopPropagation()}
-              />
-            ) : (
-              <span className="truncate flex-1">{node.name}</span>
-            )}
+            <span className="truncate flex-1">{node.name}</span>
             {isFolder && showThreeDots === (node.path || node.name) && (
               <div
                 className="opacity-0 group-hover:opacity-100 transition-opacity"
@@ -432,6 +421,71 @@ const FileExplorer = ({
                   }`}
                 >
                   Create
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rename Dialog */}
+      {showRenameDialog && (
+        <div className="fixed inset-0 z-50">
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black opacity-50"></div>
+          {/* Dialog */}
+          <div className="relative h-full flex items-center justify-center">
+            <div className={`p-6 rounded-lg shadow-lg max-w-md w-full mx-4 ${
+              isDark ? "bg-gray-100 text-gray-900" : "bg-white text-gray-900"
+            }`}>
+              <h3 className="text-lg font-medium mb-4">
+                Rename {pendingRename?.type === "folder" ? "Folder" : "File"}
+              </h3>
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-2">
+                  New Name:
+                </label>
+                <input
+                  ref={renameDialogRef}
+                  type="text"
+                  value={renameDialogValue}
+                  onChange={(e) => {
+                    // Don't allow spaces
+                    const value = e.target.value.replace(/\s/g, '');
+                    setRenameDialogValue(value);
+                  }}
+                  onKeyDown={handleRenameDialogKeyDown}
+                  className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    isDark 
+                      ? "bg-white border-gray-300 text-gray-900" 
+                      : "bg-white border-gray-300 text-gray-900"
+                  }`}
+                  placeholder={`Enter new ${pendingRename?.type === "folder" ? "folder" : "file"} name...`}
+                />
+              </div>
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={handleRenameDialogCancel}
+                  className={`px-4 py-2 rounded-md text-sm font-medium ${
+                    isDark
+                      ? "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                      : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleRenameDialogSubmit}
+                  disabled={!renameDialogValue}
+                  className={`px-4 py-2 rounded-md text-sm font-medium ${
+                    renameDialogValue
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
+                      : isDark
+                        ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                  }`}
+                >
+                  Rename
                 </button>
               </div>
             </div>

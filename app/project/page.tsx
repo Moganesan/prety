@@ -35,6 +35,7 @@ import {
   useWriteFile,
   useCreateFile,
   useDeleteFile,
+  useRenameFile,
   FileInfo,
 } from "@/app/hooks/useProject";
 
@@ -129,6 +130,7 @@ const Project = () => {
   const writeFileMutation = useWriteFile();
   const createFileMutation = useCreateFile();
   const deleteFileMutation = useDeleteFile();
+  const renameFileMutation = useRenameFile();
 
   // Helper functions
   const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
@@ -430,36 +432,50 @@ const Project = () => {
 
     console.log(`Renaming ${oldPath} to ${newName}`);
 
-    const updateNodeInTree = (nodes: FileNode[]): FileNode[] => {
-      return nodes.map(node => {
-        if (node.path === oldPath) {
-          const newPath = node.path?.replace(node.name, newName) || newName;
-          return {
-            ...node,
-            name: newName,
-            path: newPath,
-          };
-        }
+    try {
+      // Calculate the new path
+      const oldPathParts = oldPath.split('/');
+      const oldName = oldPathParts[oldPathParts.length - 1];
+      const parentPath = oldPathParts.slice(0, -1).join('/');
+      const newPath = parentPath ? `${parentPath}/${newName}` : newName;
 
-        if (node.children) {
-          return {
-            ...node,
-            children: updateNodeInTree(node.children),
-          };
-        }
-
-        return node;
+      // Call the backend API
+      await renameFileMutation.mutateAsync({
+        projectId,
+        oldPath,
+        newPath,
       });
-    };
 
-    setFileTree(prevTree => updateNodeInTree(prevTree));
+      // Update the local file tree
+      const updateNodeInTree = (nodes: FileNode[]): FileNode[] => {
+        return nodes.map(node => {
+          if (node.path === oldPath) {
+            return {
+              ...node,
+              name: newName,
+              path: newPath,
+            };
+          }
 
-    if (selectedFilePath === oldPath) {
-      const newPath = selectedFilePath.replace(
-        selectedFile?.name || "",
-        newName
-      );
-      setSelectedFilePath(newPath);
+          if (node.children) {
+            return {
+              ...node,
+              children: updateNodeInTree(node.children),
+            };
+          }
+
+          return node;
+        });
+      };
+
+      setFileTree(prevTree => updateNodeInTree(prevTree));
+
+      // Update selected file path if it was the renamed file
+      if (selectedFilePath === oldPath) {
+        setSelectedFilePath(newPath);
+      }
+    } catch (error) {
+      console.error("Failed to rename file:", error);
     }
   };
 
