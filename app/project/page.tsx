@@ -263,27 +263,6 @@ const Project = () => {
     }
   }, [filesData]);
 
-  // Log when file content is loaded
-  useEffect(() => {
-    if (selectedFileData?.data?.readFile && selectedFilePath) {
-      const fileContent = selectedFileData.data.readFile;
-      console.log(
-        `File content loaded for ${selectedFilePath}:`,
-        fileContent ? `${fileContent.length} characters` : "empty"
-      );
-    }
-  }, [selectedFileData?.data?.readFile, selectedFilePath]);
-
-  // Ensure file content is loaded when selectedFilePath changes
-  useEffect(() => {
-    if (selectedFilePath) {
-      console.log(
-        `File content will be loaded for ${selectedFilePath} via useReadFile hook`
-      );
-      // The useReadFile hook will automatically refetch when selectedFilePath changes
-    }
-  }, [selectedFilePath, selectedFileData?.data?.readFile]);
-
   // Clear deleted files after processing
   useEffect(() => {
     if (deletedFiles.size > 0) {
@@ -293,6 +272,8 @@ const Project = () => {
       return () => clearTimeout(timer);
     }
   }, [deletedFiles]);
+
+
 
   const selectedFile = selectedFilePath
     ? findFileNode(fileTree, selectedFilePath)
@@ -305,13 +286,16 @@ const Project = () => {
       hasFileData: !!selectedFileData?.data?.readFile,
       selectedFilePath,
       fileContentLoading,
-      selectedFileData: selectedFileData?.data?.readFile
-        ? "has content"
-        : "no content",
+      selectedFileDataPath: selectedFileData?.data?.readFile ? "has content" : "no content",
     });
 
+    // Only return content if it matches the currently selected file path
+    // This prevents returning stale content from previous file selections
+    const isContentForCurrentFile = selectedFileData?.data?.readFile && 
+      selectedFile?.path === selectedFilePath;
+
     // If we have a selected file but no content yet, return the file with loading state
-    if (selectedFile && !selectedFileData?.data?.readFile) {
+    if (selectedFile && !isContentForCurrentFile) {
       console.log("getFileWithContent returning file with loading state");
       return {
         name: selectedFile.name,
@@ -324,8 +308,8 @@ const Project = () => {
       };
     }
 
-    // If we have both file and content, return the complete file
-    if (selectedFile && selectedFileData?.data?.readFile) {
+    // If we have both file and content for the correct file, return the complete file
+    if (selectedFile && isContentForCurrentFile) {
       const fileWithContent = {
         name: selectedFile.name,
         path: selectedFile.path,
@@ -340,6 +324,7 @@ const Project = () => {
         name: fileWithContent.name,
         path: fileWithContent.path,
         contentLength: fileWithContent.content.length,
+        isContentForCorrectFile: true,
       });
 
       return fileWithContent;
@@ -354,27 +339,6 @@ const Project = () => {
     fileContentLoading,
   ]);
 
-  // Debug logging for file selection
-  useEffect(() => {
-    if (
-      selectedFilePath &&
-      !fileContentLoading &&
-      selectedFileData?.data?.readFile
-    ) {
-      console.log("File selection updated:", {
-        path: selectedFilePath,
-        name: selectedFile?.name,
-        contentLoaded: !!selectedFileData?.data?.readFile,
-        contentLength: selectedFileData?.data?.readFile?.length || 0,
-        isLoading: fileContentLoading,
-      });
-    }
-  }, [
-    selectedFilePath,
-    selectedFile,
-    fileContentLoading,
-    selectedFileData?.data?.readFile,
-  ]);
 
   const handleFileSelect = (file: FileNode | null) => {
     console.log("handleFileSelect called:", {
@@ -414,6 +378,7 @@ const Project = () => {
         from: selectedFilePath,
         to: targetPath,
       });
+      
       setSelectedFilePath(targetPath);
     } else {
       console.log("File path unchanged, skipping update");
@@ -1015,6 +980,7 @@ const Project = () => {
             {/* Code Editor / Output */}
             <div className="flex-1">
               <CodeEditor
+                previewUrl={projectData?.data?.getProject?.previewUrl || ""}
                 selectedFile={getFileWithContent}
                 isOutputView={isOutputView}
                 onSaveFile={handleSaveFile}
