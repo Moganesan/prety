@@ -19,6 +19,10 @@ import {
   Container,
   FolderOpen,
   Hammer,
+  MessageSquare,
+  Sparkles,
+  HelpCircle,
+  RefreshCw,
 } from "lucide-react";
 import Chatbot from "@/app/components/Chatbot";
 import FileExplorer from "@/app/components/FileExplorer";
@@ -31,16 +35,19 @@ import {
   useWriteFile,
   useCreateFile,
   useDeleteFile,
+  useRenameFile,
   FileInfo,
 } from "@/app/hooks/useProject";
 
+// File structure interface - matches what the components expect
 interface FileNode {
   name: string;
   type: "file" | "folder";
+  path?: string; // Optional to match component expectations
+  language?: string;
   children?: FileNode[];
   content?: string;
-  language?: string;
-  path?: string;
+  isLoading?: boolean;
 }
 
 // Loading step interface
@@ -52,39 +59,19 @@ interface LoadingStep {
   icon: React.ReactNode;
 }
 
-// Backend file structure interface
-interface BackendFile {
-  name: string;
-  type: "file" | "folder";
-  path: string;
-  language?: string;
-  children?: BackendFile[];
-}
-
-// Convert backend file structure to FileNode format
-const convertBackendFileToFileNode = (file: BackendFile): FileNode => {
-  return {
-    name: file.name,
-    type: file.type === "folder" ? "folder" : "file",
-    path: file.path,
-    language: file.language,
-    children: file.children
-      ? file.children.map(convertBackendFileToFileNode)
-      : undefined,
-  };
-};
-
 const Project = () => {
   const searchParams = useSearchParams();
   const projectId = searchParams.get("id");
 
-  const [isOutputView, setIsOutputView] = useState(false);
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [explorerWidth, setExplorerWidth] = useState(180);
+  const [previewWidth, setPreviewWidth] = useState(400);
   const [isResizing, setIsResizing] = useState(false);
   const [isExplorerResizing, setIsExplorerResizing] = useState(false);
+  const [isPreviewResizing, setIsPreviewResizing] = useState(false);
+  const [activeMode, setActiveMode] = useState<"chat" | "editor">("chat");
   const [isDark, setIsDark] = useState(true);
   const [currentTime, setCurrentTime] = useState("00:00:00");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
@@ -92,6 +79,9 @@ const Project = () => {
   );
   const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
+  const [previewKey, setPreviewKey] = useState(0); // For forcing iframe refresh
+  const [isCreatingFile, setIsCreatingFile] = useState(false);
+  const [isDeletingFile, setIsDeletingFile] = useState(false);
 
   const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([
     {
@@ -140,6 +130,7 @@ const Project = () => {
   const writeFileMutation = useWriteFile();
   const createFileMutation = useCreateFile();
   const deleteFileMutation = useDeleteFile();
+  const renameFileMutation = useRenameFile();
 
   // Helper functions
   const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
@@ -258,8 +249,8 @@ const Project = () => {
   useEffect(() => {
     if (filesData?.data?.listFiles) {
       const files = filesData.data.listFiles;
-      const tree = files.map(convertBackendFileToFileNode);
-      setFileTree(tree);
+      // Use backend data directly since it matches our FileNode structure
+      setFileTree(files);
     }
   }, [filesData]);
 
@@ -273,8 +264,6 @@ const Project = () => {
     }
   }, [deletedFiles]);
 
-
-
   const selectedFile = selectedFilePath
     ? findFileNode(fileTree, selectedFilePath)
     : null;
@@ -286,12 +275,15 @@ const Project = () => {
       hasFileData: !!selectedFileData?.data?.readFile,
       selectedFilePath,
       fileContentLoading,
-      selectedFileDataPath: selectedFileData?.data?.readFile ? "has content" : "no content",
+      selectedFileDataPath: selectedFileData?.data?.readFile
+        ? "has content"
+        : "no content",
     });
 
     // Only return content if it matches the currently selected file path
     // This prevents returning stale content from previous file selections
-    const isContentForCurrentFile = selectedFileData?.data?.readFile && 
+    const isContentForCurrentFile =
+      selectedFileData?.data?.readFile &&
       selectedFile?.path === selectedFilePath;
 
     // If we have a selected file but no content yet, return the file with loading state
@@ -339,7 +331,6 @@ const Project = () => {
     fileContentLoading,
   ]);
 
-
   const handleFileSelect = (file: FileNode | null) => {
     console.log("handleFileSelect called:", {
       file: file ? { name: file.name, path: file.path, type: file.type } : null,
@@ -378,7 +369,7 @@ const Project = () => {
         from: selectedFilePath,
         to: targetPath,
       });
-      
+
       setSelectedFilePath(targetPath);
     } else {
       console.log("File path unchanged, skipping update");
@@ -441,36 +432,50 @@ const Project = () => {
 
     console.log(`Renaming ${oldPath} to ${newName}`);
 
-    const updateNodeInTree = (nodes: FileNode[]): FileNode[] => {
-      return nodes.map(node => {
-        if (node.path === oldPath) {
-          const newPath = node.path?.replace(node.name, newName) || newName;
-          return {
-            ...node,
-            name: newName,
-            path: newPath,
-          };
-        }
+    try {
+      // Calculate the new path
+      const oldPathParts = oldPath.split('/');
+      const oldName = oldPathParts[oldPathParts.length - 1];
+      const parentPath = oldPathParts.slice(0, -1).join('/');
+      const newPath = parentPath ? `${parentPath}/${newName}` : newName;
 
-        if (node.children) {
-          return {
-            ...node,
-            children: updateNodeInTree(node.children),
-          };
-        }
-
-        return node;
+      // Call the backend API
+      await renameFileMutation.mutateAsync({
+        projectId,
+        oldPath,
+        newPath,
       });
-    };
 
-    setFileTree(prevTree => updateNodeInTree(prevTree));
+      // Update the local file tree
+      const updateNodeInTree = (nodes: FileNode[]): FileNode[] => {
+        return nodes.map(node => {
+          if (node.path === oldPath) {
+            return {
+              ...node,
+              name: newName,
+              path: newPath,
+            };
+          }
 
-    if (selectedFilePath === oldPath) {
-      const newPath = selectedFilePath.replace(
-        selectedFile?.name || "",
-        newName
-      );
-      setSelectedFilePath(newPath);
+          if (node.children) {
+            return {
+              ...node,
+              children: updateNodeInTree(node.children),
+            };
+          }
+
+          return node;
+        });
+      };
+
+      setFileTree(prevTree => updateNodeInTree(prevTree));
+
+      // Update selected file path if it was the renamed file
+      if (selectedFilePath === oldPath) {
+        setSelectedFilePath(newPath);
+      }
+    } catch (error) {
+      console.error("Failed to rename file:", error);
     }
   };
 
@@ -479,11 +484,13 @@ const Project = () => {
 
     console.log(`Adding file ${fileName} to ${parentPath}`);
 
-    const newExpandedFolders = new Set(expandedFolders);
-    newExpandedFolders.add(parentPath);
-    setExpandedFolders(newExpandedFolders);
+    setIsCreatingFile(true);
 
     try {
+      const newExpandedFolders = new Set(expandedFolders);
+      newExpandedFolders.add(parentPath);
+      setExpandedFolders(newExpandedFolders);
+
       const newFilePath = `${parentPath}/${fileName}`;
       await createFileMutation.mutateAsync({
         projectId,
@@ -524,6 +531,8 @@ const Project = () => {
       });
     } catch (error) {
       console.error("Failed to create file:", error);
+    } finally {
+      setIsCreatingFile(false);
     }
   };
 
@@ -532,11 +541,13 @@ const Project = () => {
 
     console.log(`Adding folder ${folderName} to ${parentPath}`);
 
-    const newExpandedFolders = new Set(expandedFolders);
-    newExpandedFolders.add(parentPath);
-    setExpandedFolders(newExpandedFolders);
+    setIsCreatingFile(true);
 
     try {
+      const newExpandedFolders = new Set(expandedFolders);
+      newExpandedFolders.add(parentPath);
+      setExpandedFolders(newExpandedFolders);
+
       const newFolderPath = `${parentPath}/${folderName}`;
       await createFileMutation.mutateAsync({
         projectId,
@@ -576,6 +587,8 @@ const Project = () => {
       });
     } catch (error) {
       console.error("Failed to create folder:", error);
+    } finally {
+      setIsCreatingFile(false);
     }
   };
 
@@ -583,6 +596,8 @@ const Project = () => {
     if (!projectId) return;
 
     console.log(`Deleting file/folder: ${path}`);
+
+    setIsDeletingFile(true);
 
     try {
       await deleteFileMutation.mutateAsync({
@@ -609,6 +624,8 @@ const Project = () => {
       setDeletedFiles(prev => new Set([...prev, path]));
     } catch (error) {
       console.error("Failed to delete file:", error);
+    } finally {
+      setIsDeletingFile(false);
     }
   };
 
@@ -620,6 +637,10 @@ const Project = () => {
     } else {
       document.documentElement.classList.remove("dark");
     }
+  };
+
+  const refreshPreview = () => {
+    setPreviewKey(prev => prev + 1);
   };
 
   // Resize handlers for sidebar
@@ -668,9 +689,31 @@ const Project = () => {
     [isExplorerResizing, sidebarWidth]
   );
 
+  // Preview resize handlers
+  const handlePreviewMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsPreviewResizing(true);
+  };
+
+  const handlePreviewMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (!isPreviewResizing) return;
+
+      const newWidth = window.innerWidth - e.clientX;
+      const minWidth = 300;
+      const maxWidth = 800;
+
+      if (newWidth >= minWidth && newWidth <= maxWidth) {
+        setPreviewWidth(newWidth);
+      }
+    },
+    [isPreviewResizing]
+  );
+
   const handleMouseUp = useCallback(() => {
     setIsResizing(false);
     setIsExplorerResizing(false);
+    setIsPreviewResizing(false);
   }, []);
 
   useEffect(() => {
@@ -696,6 +739,84 @@ const Project = () => {
       };
     }
   }, [isExplorerResizing, handleExplorerMouseMove, handleMouseUp]);
+
+  useEffect(() => {
+    if (isPreviewResizing) {
+      document.addEventListener("mousemove", handlePreviewMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+
+      return () => {
+        document.removeEventListener("mousemove", handlePreviewMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+      };
+    }
+  }, [isPreviewResizing, handlePreviewMouseMove, handleMouseUp]);
+
+  // Sidebar Component
+  const Sidebar = () => (
+    <div
+      className={`h-full w-16 flex flex-col items-center py-4 ${isDark ? "bg-gray-900 border-r border-gray-700" : "bg-white border-r border-gray-200"}`}
+    >
+      {/* AI Chat Toggle */}
+      <button
+        onClick={() => setActiveMode("chat")}
+        className={`w-10 h-10 rounded-lg mb-4 flex items-center justify-center transition-all duration-200 ${
+          activeMode === "chat"
+            ? "bg-lovable-purple text-white"
+            : isDark
+              ? "text-gray-400 hover:text-white hover:bg-gray-800"
+              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+        }`}
+        title="AI Chat"
+      >
+        <MessageSquare className="h-5 w-5" />
+      </button>
+
+      {/* Code Editor Toggle */}
+      <button
+        onClick={() => setActiveMode("editor")}
+        className={`w-10 h-10 rounded-lg mb-4 flex items-center justify-center transition-all duration-200 ${
+          activeMode === "editor"
+            ? "bg-lovable-purple text-white"
+            : isDark
+              ? "text-gray-400 hover:text-white hover:bg-gray-800"
+              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+        }`}
+        title="Code Editor"
+      >
+        <Code className="h-5 w-5" />
+      </button>
+
+      {/* Divider */}
+      <div
+        className={`w-8 h-px mb-4 ${isDark ? "bg-gray-700" : "bg-gray-300"}`}
+      />
+
+      {/* AI Features */}
+      <button
+        className={`w-10 h-10 rounded-lg mb-2 flex items-center justify-center transition-all duration-200 ${
+          isDark
+            ? "text-gray-400 hover:text-white hover:bg-gray-800"
+            : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+        }`}
+        title="AI Features"
+      >
+        <Sparkles className="h-5 w-5" />
+      </button>
+
+      {/* Help */}
+      <button
+        className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-200 ${
+          isDark
+            ? "text-gray-400 hover:text-white hover:bg-gray-800"
+            : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+        }`}
+        title="Help"
+      >
+        <HelpCircle className="h-5 w-5" />
+      </button>
+    </div>
+  );
 
   // Loading Screen Component
   const LoadingScreen = () => (
@@ -861,24 +982,6 @@ const Project = () => {
           </div>
 
           <div className="flex items-center space-x-2">
-            <Button
-              variant={isOutputView ? "default" : "ghost"}
-              size="sm"
-              onClick={() => setIsOutputView(false)}
-              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-            >
-              <Code className="h-4 w-4 mr-1" />
-              Editor
-            </Button>
-            <Button
-              variant={isOutputView ? "ghost" : "default"}
-              size="sm"
-              onClick={() => setIsOutputView(true)}
-              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-            >
-              <Eye className="h-4 w-4 mr-1" />
-              Output
-            </Button>
             <div
               className="w-px h-6 mx-2"
               style={{ background: isDark ? "#23242d" : "#23242d" }}
@@ -922,74 +1025,246 @@ const Project = () => {
 
         {/* Main Content */}
         <div className="flex-1 flex overflow-hidden">
-          {/* Left Sidebar - Chatbot */}
-          <div
-            style={{
-              width: sidebarWidth,
-              minWidth: 250,
-              maxWidth: 1000,
-            }}
-          >
-            <Chatbot isDark={isDark} />
-          </div>
+          {/* Left Sidebar */}
+          <Sidebar />
 
-          {/* Resize Handle */}
-          <div
-            className="w-1 cursor-col-resize"
-            style={{
-              background: isResizing ? "#23242d" : "#23242d",
-              cursor: "col-resize",
-            }}
-            onMouseDown={handleMouseDown}
-          />
-
-          {/* Right Side - File Explorer + Editor */}
+          {/* Content Area */}
           <div className="flex-1 flex overflow-hidden">
-            {/* File Explorer */}
-            <div
-              style={{
-                width: explorerWidth,
-                minWidth: 150,
-                maxWidth: 250,
-              }}
-            >
-              <FileExplorer
-                onFileSelect={handleFileSelect}
-                selectedFile={selectedFile}
-                fileTree={fileTree}
-                onRenameFile={handleRenameFile}
-                onAddFile={handleAddFile}
-                onAddFolder={handleAddFolder}
-                onDeleteFile={handleDeleteFile}
-                expandedFolders={expandedFolders}
-                onExpandedFoldersChange={setExpandedFolders}
-                isLoading={filesLoading}
-              />
-            </div>
+            {/* Chat Mode */}
+            {activeMode === "chat" && (
+              <>
+                {/* Chat Interface */}
+                <div
+                  style={{
+                    width: sidebarWidth,
+                    minWidth: 250,
+                    maxWidth: 1000,
+                  }}
+                >
+                  <Chatbot isDark={isDark} />
+                </div>
 
-            {/* Explorer Resize Handle */}
-            <div
-              className="w-1 cursor-col-resize"
-              style={{
-                background: isExplorerResizing ? "#23242d" : "#23242d",
-                cursor: "col-resize",
-              }}
-              onMouseDown={handleExplorerMouseDown}
-            />
+                {/* Chat Resize Handle */}
+                <div
+                  className="w-1 cursor-col-resize"
+                  style={{
+                    background: isResizing ? "#23242d" : "#23242d",
+                    cursor: "col-resize",
+                  }}
+                  onMouseDown={handleMouseDown}
+                />
 
-            {/* Code Editor / Output */}
-            <div className="flex-1">
-              <CodeEditor
-                previewUrl={projectData?.data?.getProject?.previewUrl || ""}
-                selectedFile={getFileWithContent}
-                isOutputView={isOutputView}
-                onSaveFile={handleSaveFile}
-                onFileSelect={handleFileSelect}
-                onRenameFile={handleRenameFile}
-                onFileDeleted={handleDeleteFile}
-                deletedFiles={deletedFiles}
-              />
-            </div>
+                {/* Preview Window - Chat Mode (Fixed Width) */}
+                <div
+                  style={{
+                    flex: 1,
+                    minWidth: 300,
+                  }}
+                >
+                  <div
+                    className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+                  >
+                    <div
+                      className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <Eye
+                          className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                        />
+                        <span
+                          className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                        >
+                          Live Preview
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={refreshPreview}
+                          title="Refresh Preview"
+                          className={
+                            isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"
+                          }
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm">
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+                    >
+                      {projectData?.data?.getProject?.previewUrl ? (
+                        <iframe
+                          key={previewKey}
+                          src={projectData.data.getProject.previewUrl}
+                          className="w-full h-full rounded"
+                          title="Live Preview"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center h-full">
+                          <div className="text-center">
+                            <Eye
+                              className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                            />
+                            <p
+                              className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                            >
+                              Preview Not Available
+                            </p>
+                            <p
+                              className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                            >
+                              The preview URL will appear here once the project
+                              is ready
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Editor Mode */}
+            {activeMode === "editor" && (
+              <>
+                {/* File Explorer */}
+                <div
+                  style={{
+                    width: explorerWidth,
+                    minWidth: 150,
+                    maxWidth: 250,
+                  }}
+                >
+                  <FileExplorer
+                    onFileSelect={handleFileSelect}
+                    selectedFile={selectedFile}
+                    fileTree={fileTree}
+                    onRenameFile={handleRenameFile}
+                    onAddFile={handleAddFile}
+                    onAddFolder={handleAddFolder}
+                    onDeleteFile={handleDeleteFile}
+                    expandedFolders={expandedFolders}
+                    onExpandedFoldersChange={setExpandedFolders}
+                    isLoading={filesLoading || isCreatingFile || isDeletingFile}
+                  />
+                </div>
+
+                {/* Explorer Resize Handle */}
+                <div
+                  className="w-1 cursor-col-resize"
+                  style={{
+                    background: isExplorerResizing ? "#23242d" : "#23242d",
+                    cursor: "col-resize",
+                  }}
+                  onMouseDown={handleExplorerMouseDown}
+                />
+
+                {/* Code Editor */}
+                <div className="flex-1">
+                  <CodeEditor
+                    selectedFile={getFileWithContent}
+                    onSaveFile={handleSaveFile}
+                    onFileSelect={handleFileSelect}
+                    onRenameFile={handleRenameFile}
+                    onFileDeleted={handleDeleteFile}
+                    deletedFiles={deletedFiles}
+                  />
+                </div>
+
+                {/* Preview Resize Handle - Only in Editor Mode */}
+                <div
+                  className="w-1 cursor-col-resize"
+                  style={{
+                    background: isPreviewResizing ? "#23242d" : "#23242d",
+                    cursor: "col-resize",
+                  }}
+                  onMouseDown={handlePreviewMouseDown}
+                />
+
+                {/* Preview Window - Editor Mode (Resizable) */}
+                <div
+                  style={{
+                    width: previewWidth,
+                    minWidth: 300,
+                    maxWidth: 800,
+                  }}
+                >
+                  <div
+                    className={`h-full flex flex-col ${isDark ? "bg-gray-900" : "bg-white"}`}
+                  >
+                    <div
+                      className={`flex items-center justify-between p-2 border-b ${isDark ? "bg-gray-800 border-gray-700" : "bg-gray-100 border-gray-200"}`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <Eye
+                          className={`h-4 w-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                        />
+                        <span
+                          className={`text-sm font-medium ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                        >
+                          Live Preview
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={refreshPreview}
+                          title="Refresh Preview"
+                          className={
+                            isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"
+                          }
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm">
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
+                    >
+                      {projectData?.data?.getProject?.previewUrl ? (
+                        <iframe
+                          key={previewKey}
+                          src={projectData.data.getProject.previewUrl}
+                          className="w-full h-full rounded"
+                          title="Live Preview"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center h-full">
+                          <div className="text-center">
+                            <Eye
+                              className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                            />
+                            <p
+                              className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                            >
+                              Preview Not Available
+                            </p>
+                            <p
+                              className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                            >
+                              The preview URL will appear here once the project
+                              is ready
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
 

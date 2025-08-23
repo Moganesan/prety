@@ -4,6 +4,7 @@ import {
   writeFile,
   createFile,
   deleteFile,
+  renameFile,
   runCommand,
   buildProject,
   startDevServer,
@@ -212,6 +213,21 @@ export const useDeleteFile = () => {
     onSuccess: (data, variables) => {
       // Invalidate file queries
       queryClient.invalidateQueries({ queryKey: ['file', variables.projectId, variables.filePath] });
+      queryClient.invalidateQueries({ queryKey: ['files', variables.projectId] });
+    },
+  });
+};
+
+export const useRenameFile = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: ({ projectId, oldPath, newPath }: { projectId: string; oldPath: string; newPath: string }) =>
+      renameFile(projectId, oldPath, newPath),
+    onSuccess: (data, variables) => {
+      // Invalidate file queries
+      queryClient.invalidateQueries({ queryKey: ['file', variables.projectId, variables.oldPath] });
+      queryClient.invalidateQueries({ queryKey: ['file', variables.projectId, variables.newPath] });
       queryClient.invalidateQueries({ queryKey: ['files', variables.projectId] });
     },
   });
