@@ -1,9 +1,51 @@
-import React from "react";
+"use client";
+import React, { useState } from "react";
 import Badge from "./Badge";
-import SecondaryButton from "./buttons/secondary-button";
 import Image from "next/image";
+import { Button } from "@/app/components/ui/button";
+import { Send } from "lucide-react";
+
+// Add these imports
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
+import { Mic, Plus, Github } from "lucide-react";
+import { useCreateProject } from "@/app/hooks/useProject";
+import { useRouter } from "next/navigation";
 
 const Hero = () => {
+  // Add states
+  const [prompt, setPrompt] = useState("");
+  const [selectedModel, setSelectedModel] = useState("claude-3.5-sonnet");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const createProjectMutation = useCreateProject();
+  const router = useRouter();
+
+  const handleCreateProject = async () => {
+    if (!prompt.trim()) return;
+
+    try {
+      const result = await createProjectMutation.mutateAsync(prompt);
+      const projectId = result.data.createProject.project.id;
+      
+      // Navigate to the project page with the project ID
+      router.push(`/project?id=${projectId}`);
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      // You might want to show a toast notification here
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !createProjectMutation.isPending) {
+      handleCreateProject();
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+
   return (
     <section className="relative hero-section flex flex-col items-center justify-center min-h-screen px-4 overflow-hidden">
       {/* Background circles */}
@@ -17,41 +59,107 @@ const Hero = () => {
       </div>
 
       {/* Hero content */}
-      <div className="hero-content mt-40 mb-12 flex flex-col items-center justify-center text-center max-w-4xl mx-auto">
+      <div className="hero-content mt-12 mb-6 flex flex-col items-center justify-center text-center max-w-4xl mx-auto">
         <Badge />
 
-        <h1 className="hero-title font-medium leading-[48px] md:leading-[82px] text-[42px] md:text-[82px] hero-text-animate hero-gradient-text mb-6">
+        <h1 className="hero-title font-medium leading-[32px] md:leading-[48px] text-[28px] md:text-[48px] hero-text-animate hero-gradient-text mb-3">
           Build Your SaaS Business in Days, <br /> Not Months
         </h1>
         {/* Mobile text */}
-        <p className="block md:hidden text-lg text-white mb-6 max-w-2xl hero-text-animate">
+        <p className="block md:hidden text-sm text-white mb-3 max-w-2xl hero-text-animate">
           AI that builds your deployment. No coding required SaaS — from landing
           page to backend, payments, hosting, and more.
         </p>
         {/* Desktop text */}
-        <p className="hidden md:block text-xl text-white mb-6 max-w-2xl hero-text-animate">
+        <p className="hidden md:block text-base text-white mb-3 max-w-2xl hero-text-animate">
           AI that builds your deployment. No coding required SaaS — from landing
           page to backend, payments, hosting, and more.
         </p>
-        {/* Button */}
-        <div className="hero-text-animate">
-          <SecondaryButton text="Start Building free" />
+      </div>
+
+      {/* AI Chatbox */}
+      <div className="hero-chatbox w-full max-w-4xl mx-auto mb-8 hero-text-animate px-4">
+        <div className="bg-gray-950 border border-gray-700 rounded-2xl flex flex-col">
+          <div className="relative flex-1 min-h-[120px]">
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="Build me a game where..."
+              className="absolute inset-0 bg-transparent pl-5 pr-16 pt-4 pb-4 text-white placeholder:text-gray-400 text-lg outline-none resize-none rounded-t-2xl"
+              disabled={createProjectMutation.isPending}
+            />
+            <Button
+              onClick={handleCreateProject}
+              disabled={createProjectMutation.isPending || !prompt.trim()}
+              className="absolute right-2 bottom-2 h-12 w-12 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white rounded-xl p-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label="Build"
+            >
+              {createProjectMutation.isPending ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <Send className="w-5 h-5" />
+              )}
+            </Button>
+          </div>
+
+          {/* Bottom toolbar */}
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-700 text-sm text-gray-400">
+            <div className="flex items-center gap-3">
+              {/* <Button variant="ghost" size="sm" className="p-0 h-auto">
+                <Mic className="w-5 h-5" />
+              </Button> */}
+              <Button variant="ghost" size="sm" className="flex items-center gap-1 text-gray-400 hover:text-white">
+                <Github className="w-4 h-4" />
+                Connect GitHub
+              </Button>
+            </div>
+
+            {/* <div className="flex items-center gap-3">
+              <Select value={selectedModel} onValueChange={setSelectedModel}>
+                <SelectTrigger className="w-[180px] bg-gray-800 border-none text-gray-200 focus:ring-0">
+                  <SelectValue placeholder="Select AI model" />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-800 border-gray-700">
+                  <SelectItem value="claude-3.5-sonnet" className="text-gray-200 hover:bg-gray-700">Claude 3.5 Sonnet</SelectItem>
+                  <SelectItem value="gpt-4" className="text-gray-200 hover:bg-gray-700">GPT-4</SelectItem>
+                  <SelectItem value="gemini-pro" className="text-gray-200 hover:bg-gray-700">Gemini Pro</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="p-0 h-auto"
+                onClick={() => document.getElementById('imageUpload')?.click()}
+              >
+                <Plus className="w-5 h-5" />
+              </Button>
+              <input
+                type="file"
+                id="imageUpload"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </div> */}
+          </div>
         </div>
       </div>
 
-      {/* Hero image */}
-      <div className="hero-image hero-img-animate flex items-center justify-center rounded-[10px] overflow-hidden">
+      {/* Hero image - Reduced size to give more space to chatbox */}
+      {/* <div className="hero-image hero-img-animate flex items-center justify-center rounded-[10px] overflow-hidden max-w-3xl">
         <div className="hero-image-inner p-2 bg-white/10 border border-white/15">
           <Image
             src="/images/hero-img-app-screen.png"
             alt="Hero Image"
-            width={1000}
-            height={1000}
+            width={800}
+            height={800}
           />
         </div>
-      </div>
+      </div> */}
       {/* Fade Gradient */}
-      <div className="absolute bottom-0 w-full  h-[5rem] md:h-[20rem] bg-gradient-to-t from-black to-transparent" />
+      <div className="absolute bottom-0 w-full h-[5rem] md:h-[20rem] bg-gradient-to-t from-black to-transparent" />
     </section>
   );
 };
