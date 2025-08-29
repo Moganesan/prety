@@ -21,6 +21,9 @@ import { Github, Mail } from "lucide-react";
 import Link from "next/link";
 import { useSignIn, useSignUp } from "@/app/hooks/useAuth";
 
+// Add this import
+import { backendClient } from "@/app/requests/axios";
+
 const Auth = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -65,9 +68,9 @@ const Auth = () => {
     try {
       await signInMutation.mutateAsync(signInData);
       setSuccess("Successfully signed in!");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Sign in error:", err);
-      setError(err.message || "Failed to sign in");
+      setError(err instanceof Error ? err.message : "Failed to sign in");
     }
   };
 
@@ -106,9 +109,9 @@ const Auth = () => {
         password: "",
         confirmPassword: "",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Sign up error:", err);
-      setError(err.message || "Failed to create account");
+      setError(err instanceof Error ? err.message : "Failed to create account");
     }
   };
 
@@ -315,6 +318,7 @@ const Auth = () => {
                 <Button
                   variant="outline"
                   className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                  onClick={() => window.location.href = `${backendClient.defaults.baseURL}/auth/google`}
                 >
                   <Mail className="w-4 h-4 mr-2" />
                   Google
