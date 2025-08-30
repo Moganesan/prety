@@ -7,7 +7,6 @@ import {
   Eye,
   Play,
   Share,
-  Menu,
   ArrowLeft,
   Settings,
   GitBranch,
@@ -24,9 +23,11 @@ import {
   HelpCircle,
   RefreshCw,
 } from "lucide-react";
-import Chatbot from "@/app/components/Chatbot";
+import RealtimeChat from "@/app/components/RealtimeChat";
 import FileExplorer from "@/app/components/FileExplorer";
 import CodeEditor from "@/app/components/CodeEditor";
+import { useQuery } from "@tanstack/react-query";
+import { getUser } from "@/app/requests/query";
 import {
   useProject,
   useProjectStatus,
@@ -36,7 +37,6 @@ import {
   useCreateFile,
   useDeleteFile,
   useRenameFile,
-  FileInfo,
 } from "@/app/hooks/useProject";
 
 // File structure interface - matches what the components expect
@@ -63,6 +63,7 @@ const Project = () => {
   const searchParams = useSearchParams();
   const projectId = searchParams.get("id");
 
+  // All hooks must be called at the top level, before any conditional returns
   const [fileTree, setFileTree] = useState<FileNode[]>([]);
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
@@ -131,6 +132,15 @@ const Project = () => {
   const createFileMutation = useCreateFile();
   const deleteFileMutation = useDeleteFile();
   const renameFileMutation = useRenameFile();
+
+  // Get user data for authentication
+  const { data: userResponse, isLoading: userLoading } = useQuery({
+    queryKey: ["user"],
+    queryFn: getUser,
+    retry: false,
+  });
+
+  const user = userResponse?.data?.me;
 
   // Helper functions
   const findFileNode = (tree: FileNode[], path: string): FileNode | null => {
@@ -253,6 +263,13 @@ const Project = () => {
       setFileTree(files);
     }
   }, [filesData]);
+
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!userLoading && !user) {
+      window.location.href = '/login';
+    }
+  }, [user, userLoading]);
 
   // Clear deleted files after processing
   useEffect(() => {
@@ -937,6 +954,23 @@ const Project = () => {
     </div>
   );
 
+  // Show loading while checking authentication
+  if (userLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-black">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-purple-500 mx-auto mb-4" />
+          <p className="text-white">Checking authentication...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render anything if user is not authenticated (will redirect)
+  if (!user) {
+    return null;
+  }
+
   // Show loading if no project ID or still loading
   if (!projectId || isLoading) {
     return <LoadingScreen />;
@@ -1041,7 +1075,7 @@ const Project = () => {
                     maxWidth: 1000,
                   }}
                 >
-                  <Chatbot isDark={isDark} />
+                  <RealtimeChat projectId={projectId || undefined} isDark={isDark} />
                 </div>
 
                 {/* Chat Resize Handle */}
