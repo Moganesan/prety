@@ -47,10 +47,7 @@ const NavBar = () => {
   const lastScrollY = useRef(0);
 
   // Fetch user data
-  const {
-    data: userResponse,
-    isLoading,
-  } = useQuery({
+  const { data: userResponse, isLoading } = useQuery({
     queryKey: ["user"],
     queryFn: getUser,
     retry: false,
@@ -136,7 +133,7 @@ const NavBar = () => {
                     <Button
                       variant="ghost"
                       className="flex items-center hover:bg-gray-800 space-x-2 text-gray-300 hover:text-white p-5"
-                    > 
+                    >
                       <Avatar className="w-8 h-8">
                         <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white text-sm font-semibold">
                           {isLoading ? (
@@ -147,7 +144,7 @@ const NavBar = () => {
                         </AvatarFallback>
                       </Avatar>
                       <span className="hidden md:block text-sm font-medium">
-                        {isLoading ? "Loading..." : (user?.fullname || "User")}
+                        {isLoading ? "Loading..." : user?.fullname || "User"}
                       </span>
                     </Button>
                   </PopoverTrigger>
@@ -363,12 +360,13 @@ const NavBar = () => {
 
           {/* Mobile Navigation Links */}
           <div className="flex flex-col space-y-2 px-6 py-6">
-            {navLinks.map((link) => (
+            {navLinks.map(link => (
               <a
                 key={link.label}
                 href={link.href}
                 className="block px-2 py-2 text-white font-medium rounded hover:bg-purple-900/30"
-                onClick={closeMobile}>
+                onClick={closeMobile}
+              >
                 {link.label}
               </a>
             ))}
@@ -388,7 +386,7 @@ const NavBar = () => {
                   </Avatar>
                   <div className="flex-1">
                     <div className="font-medium text-white">
-                      {isLoading ? "Loading..." : (user?.fullname || "User")}
+                      {isLoading ? "Loading..." : user?.fullname || "User"}
                     </div>
                     <div className="text-sm text-gray-400">
                       {user?.email || "user@example.com"}

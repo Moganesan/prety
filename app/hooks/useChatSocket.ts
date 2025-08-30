@@ -13,6 +13,8 @@ interface ChatMessage {
   inputTokens?: number;
   outputTokens?: number;
   cost?: number;
+  // Indicates whether the AI message is a normal completion or a tool call
+  responseType?: 'COMPLETION' | 'TOOL_CALL' | string;
 }
 
 interface UseChatSocketProps {
@@ -37,6 +39,7 @@ export function useChatSocket({
   const socketRef = useRef<Socket | null>(null);
   const joinedProjectsRef = useRef<Set<string>>(new Set());
   const inFlightRef = useRef<Map<string, number>>(new Map()); // requestId -> timestamp
+  const lastUserPromptRef = useRef<string | null>(null);
   const handlersBoundRef = useRef<boolean>(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -49,7 +52,7 @@ export function useChatSocket({
     if (!socketRef.current) {
       console.log('🔗 Creating new WebSocket connection...');
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
-      
+
       const socket = io(backendUrl, {
         auth: { token },
         transports: ['websocket', 'polling'],
@@ -58,7 +61,7 @@ export function useChatSocket({
         reconnectionAttempts: 10,
         reconnectionDelay: 1000,
       });
-      
+
       socketRef.current = socket;
     }
 
@@ -80,7 +83,7 @@ export function useChatSocket({
         console.log('❌ Socket disconnected:', reason);
         setIsConnected(false);
         onConnectionChange?.(false);
-        
+
         // Clear in-flight requests on disconnect
         inFlightRef.current.clear();
       });
@@ -149,7 +152,7 @@ export function useChatSocket({
   // Idempotent message sending with guards
   const sendMessage = useCallback((prompt: string) => {
     const socket = socketRef.current;
-    
+
     if (!socket || !socket.connected) {
       console.warn('⚠️ Socket not connected, cannot send message');
       onError?.('Not connected to chat server');
@@ -161,6 +164,12 @@ export function useChatSocket({
       return Promise.reject(new Error('Empty message'));
     }
 
+    // Avoid re-sending the exact same prompt back (e.g., if server echoes content that triggers UI resend)
+    if (lastUserPromptRef.current && lastUserPromptRef.current === prompt) {
+      console.warn('⚠️ Ignoring duplicate prompt equal to last sent');
+      return Promise.reject(new Error('Duplicate prompt'));
+    }
+
     if (isLoading) {
       console.warn('⚠️ Previous message still sending, ignoring new send request');
       return Promise.reject(new Error('Previous message still sending'));
@@ -168,9 +177,9 @@ export function useChatSocket({
 
     // Create unique requestId
     const requestId = uuid();
-    console.log(`📤 Sending message with requestId: ${requestId}`, { 
+    console.log(`📤 Sending message with requestId: ${requestId}`, {
       prompt: prompt.substring(0, 50) + '...',
-      projectId 
+      projectId
     });
 
     // Check if this exact request is already in flight
@@ -182,14 +191,15 @@ export function useChatSocket({
     // Mark as in-flight
     inFlightRef.current.set(requestId, Date.now());
     setIsLoading(true);
+    lastUserPromptRef.current = prompt;
 
     return new Promise<void>((resolve, reject) => {
       // Send with acknowledgment callback
       socket.emit(
         'send-message',
-        { 
-          message: { prompt, projectId }, 
-          requestId 
+        {
+          message: { prompt, projectId },
+          requestId
         },
         (ack?: { ok?: boolean; error?: string; messageId?: string }) => {
           // Remove from in-flight
