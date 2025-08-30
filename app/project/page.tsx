@@ -1075,7 +1075,7 @@ const Project = () => {
                     maxWidth: 1000,
                   }}
                 >
-                  <RealtimeChat projectId={projectId || undefined} isDark={isDark} />
+                  <RealtimeChat projectId={projectId || ""} isDark={isDark} />
                 </div>
 
                 {/* Chat Resize Handle */}

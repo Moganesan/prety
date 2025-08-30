@@ -2,12 +2,12 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { io, Socket } from 'socket.io-client';
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/app/components/ui/avatar";
 import { Send, Bot, User, Loader2, Wifi, WifiOff, AlertCircle } from "lucide-react";
+import { useChatSocket } from "@/app/hooks/useChatSocket";
 
 interface ChatMessage {
   id: string;
@@ -28,19 +28,52 @@ interface RealtimeChatProps {
 }
 
 const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true }) => {
-  const [socket, setSocket] = useState<Socket | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
-  const [isConnected, setIsConnected] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAITyping, setIsAITyping] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
   const [authToken, setAuthToken] = useState<string>('');
   const [connectionError, setConnectionError] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Get auth token from cookies and decode user info
+  // Use the custom hook for WebSocket management
+  const { sendMessage: sendSocketMessage, isConnected, isLoading } = useChatSocket({
+    projectId,
+    token: authToken,
+    onChatHistory: (chatMessages) => {
+      console.log(`📋 Setting ${chatMessages.length} messages from chat history`);
+      setMessages(chatMessages);
+    },
+    onNewMessage: (data) => {
+      console.log(`💬 Adding new ${data.type} message:`, data.message);
+      setMessages(prev => {
+        // Avoid duplicates
+        const exists = prev.some(msg => msg.id === data.message.id);
+        if (exists) return prev;
+        return [...prev, data.message];
+      });
+    },
+    onAITyping: (typing) => {
+      setIsAITyping(typing);
+    },
+    onConnectionChange: (connected) => {
+      console.log(`🔌 Connection status changed: ${connected}`);
+      if (connected) {
+        setConnectionError(''); // Clear errors on successful connection
+      }
+    },
+    onError: (error) => {
+      console.error('🚨 Chat socket error:', error);
+      if (error.includes('Authentication') || error.includes('jwt') || error.includes('token')) {
+        setIsAuthenticated(false);
+        setConnectionError('Authentication failed - please log in again');
+      } else {
+        setConnectionError(error);
+      }
+    },
+  });
+
+  // Get auth token from cookies
   useEffect(() => {
     const token = document?.cookie
       ?.split("; ")
@@ -56,138 +89,68 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
     }
   }, []);
 
-  // Initialize WebSocket connection with authentication
-  useEffect(() => {
-    if (!authToken || !projectId) {
-      return;
-    }
-
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
-    
-    console.log('🔗 Connecting to WebSocket with authentication...');
-    const newSocket = io(backendUrl, {
-      auth: {
-        token: authToken
-      },
-      transports: ['websocket', 'polling']
-    });
-
-    // Connection events
-    newSocket.on('connect', () => {
-      console.log('✅ Connected to WebSocket');
-      setIsConnected(true);
-      setConnectionError('');
-      
-      // Join project room (userId is handled automatically by backend authentication)
-      newSocket.emit('join-project', { projectId });
-      console.log(`🚪 Joining project room: ${projectId}`);
-    });
-
-    newSocket.on('disconnect', (reason) => {
-      console.log(`❌ Disconnected: ${reason}`);
-      setIsConnected(false);
-      
-      if (reason === 'io server disconnect') {
-        // Server disconnected, try to reconnect
-        newSocket.connect();
-      }
-    });
-
-    newSocket.on('connect_error', (error) => {
-      console.error('❌ Connection error:', error);
-      setIsConnected(false);
-      
-      // Handle authentication errors specifically
-      if (error.message.includes('Authentication') || error.message.includes('jwt') || error.message.includes('token')) {
-        setIsAuthenticated(false);
-        setConnectionError('Authentication failed - please log in again');
-      } else {
-        setConnectionError(`Connection failed: ${error.message}`);
-      }
-    });
-
-    // Chat events
-    newSocket.on('chat-history', (data: { messages: ChatMessage[], projectId?: string }) => {
-      console.log(`📋 Received ${data.messages.length} messages for project ${data.projectId}`);
-      setMessages(data.messages);
-    });
-
-    newSocket.on('new-message', (data: { message: ChatMessage, type: 'user' | 'ai' }) => {
-      console.log(`💬 New ${data.type} message:`, data.message);
-      setMessages(prev => {
-        // Avoid duplicates
-        const exists = prev.some(msg => msg.id === data.message.id);
-        if (exists) return prev;
-        return [...prev, data.message];
-      });
-    });
-
-    newSocket.on('ai-typing', (data: { isTyping: boolean, projectId?: string }) => {
-      console.log(`⌨️ AI typing: ${data.isTyping} for project: ${data.projectId}`);
-      setIsAITyping(data.isTyping);
-    });
-
-    newSocket.on('error', (data: { message: string }) => {
-      console.error('❌ Socket error:', data.message);
-      setConnectionError(data.message);
-      
-      // Handle authentication errors
-      if (data.message.includes('Authentication required')) {
-        setIsAuthenticated(false);
-        setConnectionError('Authentication required - please log in again');
-      }
-    });
-
-    setSocket(newSocket);
-
-    // Cleanup on unmount
-    return () => {
-      console.log('🧹 Cleaning up WebSocket connection...');
-      newSocket.emit('leave-project', { projectId });
-      newSocket.close();
-    };
-  }, [authToken, projectId]);
-
   // Auto-scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isAITyping]);
 
-  // Send message via WebSocket (userId handled automatically by backend authentication)
+  // Send message using the custom hook with guards
+  const lastClickRef = useRef<number>(0);
   const sendMessage = async () => {
-    if (!socket || !newMessage.trim() || isLoading || !isConnected || !isAuthenticated) return;
+    // Debounce rapid clicks
+    const now = Date.now();
+    if (now - lastClickRef.current < 500) {
+      console.log('⚠️ Ignoring rapid click/send attempt');
+      return;
+    }
+    lastClickRef.current = now;
 
-    setIsLoading(true);
-    try {
-      console.log(`📤 Sending message: ${newMessage.substring(0, 50)}...`);
-      socket.emit('send-message', {
-        message: {
-          prompt: newMessage,
-          projectId
-        }
+    if (!newMessage.trim() || isLoading || !isConnected || !isAuthenticated) {
+      console.warn('⚠️ Cannot send message:', {
+        hasMessage: !!newMessage.trim(),
+        isLoading,
+        isConnected,
+        isAuthenticated
       });
+      return;
+    }
 
-      setNewMessage('');
+    const messageToSend = newMessage.trim();
+    setNewMessage(''); // Clear input immediately to prevent double-sends
+
+    try {
+      await sendSocketMessage(messageToSend);
+      console.log('✅ Message sent successfully');
     } catch (error) {
-      console.error('Error sending message:', error);
+      console.error('❌ Failed to send message:', error);
+      // Restore message on error
+      setNewMessage(messageToSend);
       setConnectionError('Failed to send message');
-    } finally {
-      setIsLoading(false);
     }
   };
 
+  // Debounced key press handler to prevent double Enter presses
+  const lastEnterRef = useRef<number>(0);
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      
+      // Debounce rapid Enter key presses
+      const now = Date.now();
+      if (now - lastEnterRef.current < 300) {
+        console.log('⚠️ Ignoring rapid Enter key press');
+        return;
+      }
+      lastEnterRef.current = now;
+      
       sendMessage();
     }
   };
 
-  // Retry connection
+  // Retry connection - simplified since hook manages the socket
   const retryConnection = () => {
-    if (socket) {
-      socket.connect();
-    }
+    console.log('🔄 Manual retry requested - WebSocket will auto-reconnect');
+    setConnectionError('Retrying connection...');
   };
 
   // Format timestamp
