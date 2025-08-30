@@ -1,13 +1,13 @@
-// Fixed RealtimeChat component with proper authentication and debugging
-
+// WebSocket-Only Chat Component - Fully Authenticated Solution
 "use client";
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+
+import React, { useState, useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/app/components/ui/avatar";
-import { Send, Bot, User, Loader2, Wifi, WifiOff } from "lucide-react";
+import { Send, Bot, User, Loader2, Wifi, WifiOff, AlertCircle } from "lucide-react";
 
 interface ChatMessage {
   id: string;
@@ -23,44 +23,24 @@ interface ChatMessage {
 }
 
 interface RealtimeChatProps {
-  projectId?: string;
+  projectId: string; // Required - no general chat
   isDark?: boolean;
 }
-
-// Helper function to decode JWT and get user info
-const decodeJWT = (token: string) => {
-  try {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
-      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-    return JSON.parse(jsonPayload);
-  } catch (error) {
-    console.error('Error decoding JWT:', error);
-    return null;
-  }
-};
 
 const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [isConnected, setIsConnected] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAITyping, setIsAITyping] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [userId, setUserId] = useState<string>('');
+
   const [authToken, setAuthToken] = useState<string>('');
-  const [debugInfo, setDebugInfo] = useState<string[]>([]);
+  const [connectionError, setConnectionError] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Add debug logging helper
-  const addDebugLog = useCallback((message: string) => {
-    console.log(`[DEBUG] ${message}`);
-    setDebugInfo(prev => [...prev.slice(-4), `${new Date().toLocaleTimeString()}: ${message}`]);
-  }, []);
-
-  // Get auth token from cookies and decode to get real userId
+  // Get auth token from cookies and decode user info
   useEffect(() => {
     const token = document?.cookie
       ?.split("; ")
@@ -69,70 +49,22 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
     
     if (token) {
       setAuthToken(token);
-      
-      // Decode JWT to get real user info
-      const decoded = decodeJWT(token);
-      if (decoded && decoded.sub) {
-        setUserId(decoded.sub); // Usually 'sub' contains user ID
-        addDebugLog(`Decoded user ID: ${decoded.sub}`);
-      } else if (decoded && decoded.id) {
-        setUserId(decoded.id);
-        addDebugLog(`Decoded user ID: ${decoded.id}`);
-      } else {
-        addDebugLog('Failed to decode user ID from JWT');
-        console.log('JWT payload:', decoded);
-      }
+      setIsAuthenticated(true); // Set authenticated if we have a valid token
     } else {
-      addDebugLog('No auth token found in cookies');
+      setConnectionError('No authentication token found');
+      setIsAuthenticated(false);
     }
-  }, [addDebugLog]);
+  }, []);
 
-  // Load initial chat history via REST API
-  const loadChatHistory = useCallback(async () => {
-    if (!authToken || !userId) return;
-
-    // Only load chat history if we have a projectId
-    if (!projectId) {
-      addDebugLog('No projectId provided - chat history not available for general chat');
-      return;
-    }
-
-    try {
-      addDebugLog(`Loading chat history for project: ${projectId}`);
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
-      
-      // Use project-specific endpoint
-      const endpoint = `/api/chat/history/${projectId}`;
-      
-      const response = await fetch(`${backendUrl}${endpoint}`, {
-        headers: {
-          'Authorization': `Bearer ${authToken}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const history = await response.json();
-      addDebugLog(`Loaded ${history.length} messages for project ${projectId}`);
-      setMessages(history);
-    } catch (error) {
-      addDebugLog(`Failed to load chat history: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      console.error('Error loading chat history:', error);
-    }
-  }, [authToken, userId, projectId, addDebugLog]);
-
-  // Initialize WebSocket connection
+  // Initialize WebSocket connection with authentication
   useEffect(() => {
-    if (!authToken || !userId) {
-      addDebugLog('Waiting for auth token and user ID...');
+    if (!authToken || !projectId) {
       return;
     }
 
-    addDebugLog('Initializing WebSocket connection...');
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
     
+    console.log('🔗 Connecting to WebSocket with authentication...');
     const newSocket = io(backendUrl, {
       auth: {
         token: authToken
@@ -142,42 +74,46 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
 
     // Connection events
     newSocket.on('connect', () => {
-      addDebugLog('✅ Connected to WebSocket');
+      console.log('✅ Connected to WebSocket');
       setIsConnected(true);
+      setConnectionError('');
       
-      // Only join project room if projectId exists
-      if (projectId) {
-        addDebugLog(`Joining project room: ${projectId}`);
-        newSocket.emit('join-project', { projectId, userId });
-        
-        // Load initial chat history via REST API as backup
-        loadChatHistory();
-      } else {
-        addDebugLog('No projectId - project-specific chat required');
-        // Chat system requires projectId - no general chat available
-      }
+      // Join project room (userId is handled automatically by backend authentication)
+      newSocket.emit('join-project', { projectId });
+      console.log(`🚪 Joining project room: ${projectId}`);
     });
 
     newSocket.on('disconnect', (reason) => {
-      addDebugLog(`❌ Disconnected: ${reason}`);
+      console.log(`❌ Disconnected: ${reason}`);
       setIsConnected(false);
+      
+      if (reason === 'io server disconnect') {
+        // Server disconnected, try to reconnect
+        newSocket.connect();
+      }
     });
 
     newSocket.on('connect_error', (error) => {
-      addDebugLog(`Connection error: ${error.message}`);
+      console.error('❌ Connection error:', error);
       setIsConnected(false);
+      
+      // Handle authentication errors specifically
+      if (error.message.includes('Authentication') || error.message.includes('jwt') || error.message.includes('token')) {
+        setIsAuthenticated(false);
+        setConnectionError('Authentication failed - please log in again');
+      } else {
+        setConnectionError(`Connection failed: ${error.message}`);
+      }
     });
 
     // Chat events
     newSocket.on('chat-history', (data: { messages: ChatMessage[], projectId?: string }) => {
-      addDebugLog(`📋 Received ${data.messages.length} messages via WebSocket`);
-      console.log('Full chat history data:', data);
+      console.log(`📋 Received ${data.messages.length} messages for project ${data.projectId}`);
       setMessages(data.messages);
     });
 
     newSocket.on('new-message', (data: { message: ChatMessage, type: 'user' | 'ai' }) => {
-      addDebugLog(`💬 New ${data.type} message received`);
-      console.log('New message data:', data);
+      console.log(`💬 New ${data.type} message:`, data.message);
       setMessages(prev => {
         // Avoid duplicates
         const exists = prev.some(msg => msg.id === data.message.id);
@@ -187,42 +123,44 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
     });
 
     newSocket.on('ai-typing', (data: { isTyping: boolean, projectId?: string }) => {
-      addDebugLog(`🤖 AI typing: ${data.isTyping}`);
+      console.log(`⌨️ AI typing: ${data.isTyping} for project: ${data.projectId}`);
       setIsAITyping(data.isTyping);
     });
 
     newSocket.on('error', (data: { message: string }) => {
-      addDebugLog(`❌ Socket error: ${data.message}`);
-      console.error('Socket error:', data);
+      console.error('❌ Socket error:', data.message);
+      setConnectionError(data.message);
+      
+      // Handle authentication errors
+      if (data.message.includes('Authentication required')) {
+        setIsAuthenticated(false);
+        setConnectionError('Authentication required - please log in again');
+      }
     });
 
     setSocket(newSocket);
 
     // Cleanup on unmount
     return () => {
-      if (projectId) {
-        newSocket.emit('leave-project', { projectId });
-      }
+      console.log('🧹 Cleaning up WebSocket connection...');
+      newSocket.emit('leave-project', { projectId });
       newSocket.close();
     };
-  }, [authToken, userId, projectId, addDebugLog, loadChatHistory]);
+  }, [authToken, projectId]);
 
   // Auto-scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isAITyping]);
 
-  // Send message via WebSocket
+  // Send message via WebSocket (userId handled automatically by backend authentication)
   const sendMessage = async () => {
-    if (!socket || !newMessage.trim() || isLoading || !userId) return;
+    if (!socket || !newMessage.trim() || isLoading || !isConnected || !isAuthenticated) return;
 
     setIsLoading(true);
-    addDebugLog(`Sending message: "${newMessage.substring(0, 20)}..."`);
-    
     try {
-      // Send via WebSocket
+      console.log(`📤 Sending message: ${newMessage.substring(0, 50)}...`);
       socket.emit('send-message', {
-        userId,
         message: {
           prompt: newMessage,
           projectId
@@ -230,45 +168,9 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
       });
 
       setNewMessage('');
-      addDebugLog('Message sent via WebSocket');
     } catch (error) {
-      addDebugLog(`Error sending message: ${error instanceof Error ? error.message : 'Unknown error'}`);
       console.error('Error sending message:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Alternative: Send via REST API (fallback)
-  const sendMessageREST = async () => {
-    if (!newMessage.trim() || isLoading || !authToken) return;
-
-    setIsLoading(true);
-    addDebugLog('Sending message via REST API...');
-    
-    try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
-      const response = await fetch(`${backendUrl}/api/chat/send`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
-        },
-        body: JSON.stringify({
-          prompt: newMessage,
-          projectId
-        })
-      });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const result = await response.json();
-      addDebugLog('Message sent via REST API');
-      console.log('REST API result:', result);
-      setNewMessage('');
-    } catch (error) {
-      addDebugLog(`REST API error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      console.error('Error sending message via REST:', error);
+      setConnectionError('Failed to send message');
     } finally {
       setIsLoading(false);
     }
@@ -281,6 +183,13 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
     }
   };
 
+  // Retry connection
+  const retryConnection = () => {
+    if (socket) {
+      socket.connect();
+    }
+  };
+
   // Format timestamp
   const formatTime = (timestamp: Date) => {
     return new Date(timestamp).toLocaleTimeString([], {
@@ -289,11 +198,13 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
     });
   };
 
+  // Show login prompt if no auth
   if (!authToken) {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-400 mb-4">Please log in to use the chat</p>
+          <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+          <p className="text-gray-400 mb-4">Authentication required</p>
           <Button
             onClick={() => window.location.href = '/login'}
             className="bg-purple-600 hover:bg-purple-700"
@@ -308,26 +219,17 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
   return (
     <div 
       className="h-full flex flex-col"
-      style={{
-        backgroundColor: isDark ? "#1A1C25" : undefined,
-      }}
+      style={{ backgroundColor: isDark ? "#1A1C25" : undefined }}
     >
-      {/* Header with Debug Info */}
+      {/* Header */}
       <div className="p-4 border-b border-gray-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Bot className="h-5 w-5 text-purple-500" />
             <h2 className="font-semibold text-foreground">AI Assistant</h2>
-            {projectId && (
-              <span className="text-xs bg-gray-700 text-gray-300 px-2 py-1 rounded">
-                Project: {projectId}
-              </span>
-            )}
-            <span className="text-xs bg-blue-700 text-blue-300 px-2 py-1 rounded">
-              User: {userId || 'Loading...'}
-            </span>
           </div>
           <div className="flex items-center space-x-2">
+            {/* Connection Status */}
             {isConnected ? (
               <div className="flex items-center space-x-1 text-green-400">
                 <Wifi className="h-4 w-4" />
@@ -342,17 +244,34 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
           </div>
         </div>
         
-        {/* Debug Info */}
-        <div className="mt-2 text-xs text-gray-500">
-          <details>
-            <summary className="cursor-pointer">Debug Info ({debugInfo.length})</summary>
-            <div className="mt-1 space-y-1 max-h-20 overflow-y-auto">
-              {debugInfo.map((info, index) => (
-                <div key={index}>{info}</div>
-              ))}
+        {/* Connection Error */}
+        {connectionError && (
+          <div className="mt-2 p-2 bg-red-900/20 border border-red-500/20 rounded">
+            <div className="flex items-center justify-between">
+              <span className="text-red-400 text-xs">{connectionError}</span>
+              {connectionError.includes('Authentication') ? (
+                <Button
+                  onClick={() => window.location.href = '/login'}
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-6"
+                >
+                  Log in
+                </Button>
+              ) : (
+                <Button
+                  onClick={retryConnection}
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-6"
+                >
+                  Retry
+                </Button>
+              )}
             </div>
-          </details>
-        </div>
+          </div>
+        )}
+
       </div>
 
       {/* Messages */}
@@ -361,30 +280,10 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
           {messages.length === 0 && (
             <div className="text-center py-8">
               <Bot className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              {projectId ? (
-                <>
-                  <p className="text-gray-400 mb-2">Ready to help with your project!</p>
-                  <p className="text-sm text-gray-500">
-                    Ask questions about your code, request changes, or get explanations.
-                  </p>
-                  {!isConnected && (
-                    <Button
-                      onClick={loadChatHistory}
-                      className="mt-4 bg-blue-600 hover:bg-blue-700"
-                      size="sm"
-                    >
-                      Reload Chat History
-                    </Button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <p className="text-gray-400 mb-2">Project Required</p>
-                  <p className="text-sm text-gray-500">
-                    This chat is project-specific. Please select a project to start chatting with AI about your code.
-                  </p>
-                </>
-              )}
+              <p className="text-gray-400 mb-2">Ready to help with your project!</p>
+              <p className="text-sm text-gray-500">
+                Ask questions about your code, request changes, or get explanations.
+              </p>
             </div>
           )}
 
@@ -471,15 +370,15 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder={projectId ? "Ask about your project..." : "Select a project to enable chat..."}
+            placeholder="Ask about your project..."
             className="flex-1 border border-gray-600 bg-gray-800 text-white placeholder:text-gray-400"
-            disabled={isLoading || !userId || !projectId}
+            disabled={isLoading || !isConnected || !isAuthenticated}
           />
           <Button 
             onClick={sendMessage} 
             size="icon" 
             className="shrink-0 bg-purple-600 hover:bg-purple-700"
-            disabled={isLoading || !isConnected || !newMessage.trim() || !userId || !projectId}
+            disabled={isLoading || !isConnected || !isAuthenticated || !newMessage.trim()}
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -489,24 +388,14 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ projectId, isDark = true })
           </Button>
         </div>
         
-        {projectId && (
-          <div className="mt-2 flex justify-center space-x-4">
-            {!isConnected && (
-              <button
-                onClick={sendMessageREST}
-                className="text-xs text-gray-400 hover:text-gray-300 underline"
-                disabled={isLoading || !newMessage.trim() || !userId}
-              >
-                Send via REST API (fallback)
-              </button>
-            )}
-            <button
-              onClick={loadChatHistory}
-              className="text-xs text-blue-400 hover:text-blue-300 underline"
-              disabled={isLoading || !userId}
-            >
-              Reload History
-            </button>
+        {(!isConnected || !isAuthenticated) && (
+          <div className="mt-2 text-center">
+            <span className="text-xs text-red-400">
+              {!isAuthenticated 
+                ? "Authentication required - please log in"
+                : "Disconnected - messages will be sent when connection is restored"
+              }
+            </span>
           </div>
         )}
       </div>
