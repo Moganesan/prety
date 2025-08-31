@@ -56,32 +56,19 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
   } = useChatSocket({
     projectId,
     token: authToken,
-    onChatHistory: chatMessages => {
-      console.log(
-        `📋 Setting ${chatMessages.length} messages from chat history`
-      );
-      setMessages(chatMessages);
-    },
+    onChatHistory: setMessages,
     onNewMessage: data => {
-      console.log(`💬 Adding new ${data.type} message:`, data.message);
       setMessages(prev => {
-        // Avoid duplicates
         const exists = prev.some(msg => msg.id === data.message.id);
         if (exists) return prev;
         return [...prev, data.message];
       });
     },
-    onAITyping: typing => {
-      setIsAITyping(typing);
-    },
+    onAITyping: setIsAITyping,
     onConnectionChange: connected => {
-      console.log(`🔌 Connection status changed: ${connected}`);
-      if (connected) {
-        setConnectionError(""); // Clear errors on successful connection
-      }
+      if (connected) setConnectionError("");
     },
     onError: error => {
-      console.error("🚨 Chat socket error:", error);
       if (
         error.includes("Authentication") ||
         error.includes("jwt") ||
@@ -116,70 +103,32 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isAITyping]);
 
-  // Send message using the custom hook with guards
-  const lastClickRef = useRef<number>(0);
-  const lastSentPromptRef = useRef<string | null>(null);
+  // Send message
   const sendMessage = async () => {
-    // Debounce rapid clicks
-    const now = Date.now();
-    if (now - lastClickRef.current < 500) {
-      console.log("⚠️ Ignoring rapid click/send attempt");
+    if (!newMessage.trim() || isLoading || !isConnected || !isAuthenticated)
       return;
-    }
-    lastClickRef.current = now;
-
-    if (!newMessage.trim() || isLoading || !isConnected || !isAuthenticated) {
-      console.warn("⚠️ Cannot send message:", {
-        hasMessage: !!newMessage.trim(),
-        isLoading,
-        isConnected,
-        isAuthenticated,
-      });
-      return;
-    }
 
     const messageToSend = newMessage.trim();
-    // Prevent accidental duplicate sends of the exact same prompt
-    if (
-      lastSentPromptRef.current &&
-      lastSentPromptRef.current === messageToSend
-    ) {
-      console.warn("⚠️ Duplicate prompt detected, ignoring");
-      return;
-    }
-    setNewMessage(""); // Clear input immediately to prevent double-sends
+    setNewMessage("");
 
     try {
       await sendSocketMessage(messageToSend);
-      lastSentPromptRef.current = messageToSend;
-      console.log("✅ Message sent successfully");
     } catch (error) {
-      console.error("❌ Failed to send message:", error);
+      setNewMessage(messageToSend); // Restore message on error
       setConnectionError("Failed to send message");
     }
   };
 
-  // Debounced key press handler to prevent double Enter presses
-  const lastEnterRef = useRef<number>(0);
+  // Handle key press
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-
-      // Debounce rapid Enter key presses
-      const now = Date.now();
-      if (now - lastEnterRef.current < 300) {
-        console.log("⚠️ Ignoring rapid Enter key press");
-        return;
-      }
-      lastEnterRef.current = now;
-
       sendMessage();
     }
   };
 
-  // Retry connection - simplified since hook manages the socket
+  // Retry connection
   const retryConnection = () => {
-    console.log("🔄 Manual retry requested - WebSocket will auto-reconnect");
     setConnectionError("Retrying connection...");
   };
 
