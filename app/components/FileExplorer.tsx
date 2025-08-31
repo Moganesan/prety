@@ -53,7 +53,7 @@ const FileExplorer = ({
   const [internalExpandedFolders, setInternalExpandedFolders] = useState<
     Set<string>
   >(new Set(["src"]));
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
   const [showThreeDots, setShowThreeDots] = useState<string | null>(null);
 
   // New state for filename dialog
@@ -103,8 +103,6 @@ const FileExplorer = ({
     return () => observer.disconnect();
   }, []);
 
-
-
   // Focus filename dialog input when it opens
   useEffect(() => {
     if (showFilenameDialog && filenameDialogRef.current) {
@@ -145,8 +143,6 @@ const FileExplorer = ({
     setRenameDialogValue(node.name);
     setShowRenameDialog(true);
   };
-
-
 
   const handleAddFile = (folderPath: string) => {
     // Step 1: Show filename dialog
@@ -353,7 +349,11 @@ const FileExplorer = ({
                 <p
                   className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
                 >
-                  {isCreatingFile ? "Creating file..." : isDeletingFile ? "Deleting file..." : "Loading files..."}
+                  {isCreatingFile
+                    ? "Creating file..."
+                    : isDeletingFile
+                      ? "Deleting file..."
+                      : "Loading files..."}
                 </p>
               </div>
             </div>
@@ -370,29 +370,33 @@ const FileExplorer = ({
           <div className="absolute inset-0 bg-black opacity-50"></div>
           {/* Dialog */}
           <div className="relative h-full flex items-center justify-center">
-            <div className={`p-6 rounded-lg shadow-lg max-w-md w-full mx-4 ${
-              isDark ? "bg-gray-100 text-gray-900" : "bg-white text-gray-900"
-            }`}>
+            <div
+              className={`p-6 rounded-lg shadow-lg max-w-md w-full mx-4 ${
+                isDark ? "bg-gray-100 text-gray-900" : "bg-white text-gray-900"
+              }`}
+            >
               <h3 className="text-lg font-medium mb-4">
-                Create New {pendingFileCreation?.type === "folder" ? "Folder" : "File"}
+                Create New{" "}
+                {pendingFileCreation?.type === "folder" ? "Folder" : "File"}
               </h3>
               <div className="mb-4">
                 <label className="block text-sm font-medium mb-2">
-                  {pendingFileCreation?.type === "folder" ? "Folder" : "File"} Name:
+                  {pendingFileCreation?.type === "folder" ? "Folder" : "File"}{" "}
+                  Name:
                 </label>
                 <input
                   ref={filenameDialogRef}
                   type="text"
                   value={filenameDialogValue}
-                  onChange={(e) => {
+                  onChange={e => {
                     // Don't allow spaces
-                    const value = e.target.value.replace(/\s/g, '');
+                    const value = e.target.value.replace(/\s/g, "");
                     setFilenameDialogValue(value);
                   }}
                   onKeyDown={handleFilenameDialogKeyDown}
                   className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                    isDark 
-                      ? "bg-white border-gray-300 text-gray-900" 
+                    isDark
+                      ? "bg-white border-gray-300 text-gray-900"
                       : "bg-white border-gray-300 text-gray-900"
                   }`}
                   placeholder={`Enter ${pendingFileCreation?.type === "folder" ? "folder" : "file"} name...`}
@@ -435,9 +439,11 @@ const FileExplorer = ({
           <div className="absolute inset-0 bg-black opacity-50"></div>
           {/* Dialog */}
           <div className="relative h-full flex items-center justify-center">
-            <div className={`p-6 rounded-lg shadow-lg max-w-md w-full mx-4 ${
-              isDark ? "bg-gray-100 text-gray-900" : "bg-white text-gray-900"
-            }`}>
+            <div
+              className={`p-6 rounded-lg shadow-lg max-w-md w-full mx-4 ${
+                isDark ? "bg-gray-100 text-gray-900" : "bg-white text-gray-900"
+              }`}
+            >
               <h3 className="text-lg font-medium mb-4">
                 Rename {pendingRename?.type === "folder" ? "Folder" : "File"}
               </h3>
@@ -449,15 +455,15 @@ const FileExplorer = ({
                   ref={renameDialogRef}
                   type="text"
                   value={renameDialogValue}
-                  onChange={(e) => {
+                  onChange={e => {
                     // Don't allow spaces
-                    const value = e.target.value.replace(/\s/g, '');
+                    const value = e.target.value.replace(/\s/g, "");
                     setRenameDialogValue(value);
                   }}
                   onKeyDown={handleRenameDialogKeyDown}
                   className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                    isDark 
-                      ? "bg-white border-gray-300 text-gray-900" 
+                    isDark
+                      ? "bg-white border-gray-300 text-gray-900"
                       : "bg-white border-gray-300 text-gray-900"
                   }`}
                   placeholder={`Enter new ${pendingRename?.type === "folder" ? "folder" : "file"} name...`}

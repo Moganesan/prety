@@ -82,8 +82,7 @@ const CodeEditor = ({
   const isProgrammaticUpdateRef = useRef(false);
   const currentActiveTabIdRef = useRef<string | null>(null);
 
-
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
 
   // Helper function to determine if content is dirty (has unsaved changes)
   const isContentDirty = (
@@ -408,7 +407,7 @@ const CodeEditor = ({
 
         // Set flag to prevent update listener from firing
         isProgrammaticUpdateRef.current = true;
-        
+
         const transaction = editorViewRef.current.state.update({
           changes: {
             from: 0,
@@ -417,7 +416,7 @@ const CodeEditor = ({
           },
         });
         editorViewRef.current.dispatch(transaction);
-        
+
         // Reset flag immediately after dispatch completes
         requestAnimationFrame(() => {
           isProgrammaticUpdateRef.current = false;
@@ -429,7 +428,8 @@ const CodeEditor = ({
 
   // Update current active tab ID ref when selectedFile changes
   useEffect(() => {
-    currentActiveTabIdRef.current = selectedFile?.path || selectedFile?.name || null;
+    currentActiveTabIdRef.current =
+      selectedFile?.path || selectedFile?.name || null;
   }, [selectedFile?.path, selectedFile?.name]);
 
   // Open a new tab when a file is selected
@@ -447,7 +447,7 @@ const CodeEditor = ({
       openTabsCount: openTabs.length,
       activeTabId: selectedFile?.path,
     });
-    
+
     if (selectedFile && selectedFile.type === "file") {
       const tabId = selectedFile.path || selectedFile.name; // Use path as unique identifier
       const existingTab = openTabs.find(tab => tab.id === tabId);
@@ -621,7 +621,7 @@ const CodeEditor = ({
     if (!selectedFile) {
       // If selectedFile is null, all tabs should be closed
       setOpenTabs([]);
-      
+
       // Destroy editor when no file is selected
       if (editorViewRef.current) {
         editorViewRef.current.destroy();
@@ -642,7 +642,7 @@ const CodeEditor = ({
     if (selectedFile?.path !== tabId) {
       // Set active tab ID immediately (single source of truth)
       currentActiveTabIdRef.current = tabId;
-      
+
       // Set programmatic update flag to prevent content change listener from firing
       // during tab switch
       isProgrammaticUpdateRef.current = true;
@@ -767,8 +767,6 @@ const CodeEditor = ({
     }
   }, [activeTab?.id, activeTab?.language, activeTab?.content]); // Need content to update editor when content changes
 
-
-
   // Handle theme changes separately
   useEffect(() => {
     if (activeTab && editorRef.current && editorViewRef.current) {
@@ -814,7 +812,7 @@ const CodeEditor = ({
     }
   };
 
-    // Update tab content
+  // Update tab content
   const updateTabContent = (tabId: string, newContent: string) => {
     console.log("updateTabContent called:", {
       tabId,
@@ -831,7 +829,9 @@ const CodeEditor = ({
         tabId,
         activeTabId: currentActiveTabIdRef.current,
         tabName: openTabs.find(t => t.id === tabId)?.name,
-        activeTabName: openTabs.find(t => t.id === currentActiveTabIdRef.current)?.name,
+        activeTabName: openTabs.find(
+          t => t.id === currentActiveTabIdRef.current
+        )?.name,
       });
       return;
     }
@@ -880,7 +880,7 @@ const CodeEditor = ({
   // Save current tab
   const saveCurrentTab = () => {
     const activeId = currentActiveTabIdRef.current;
-    
+
     console.log("saveCurrentTab called", {
       activeId,
       openTabs: openTabs.length,
@@ -898,13 +898,15 @@ const CodeEditor = ({
     }
 
     // Get content directly from editor (source of truth)
-    const content = editorViewRef.current?.state.doc.toString() ?? tab.content ?? "";
+    const content =
+      editorViewRef.current?.state.doc.toString() ?? tab.content ?? "";
 
     console.log("Saving file with content:", {
       path: activeId,
       contentLength: content.length,
       isDirty: tab.isDirty,
-      contentPreview: content.substring(0, 100) + (content.length > 100 ? "..." : ""),
+      contentPreview:
+        content.substring(0, 100) + (content.length > 100 ? "..." : ""),
     });
 
     // Validate that content is not empty
@@ -968,8 +970,6 @@ const CodeEditor = ({
       }
     }
   };
-
-
 
   return (
     <div
