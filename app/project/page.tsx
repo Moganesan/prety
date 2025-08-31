@@ -84,29 +84,33 @@ const Project = () => {
   const [isCreatingFile, setIsCreatingFile] = useState(false);
   const [isDeletingFile, setIsDeletingFile] = useState(false);
 
-  const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([
-    {
-      id: "1",
-      title: "Virtual Container",
-      description: "Creating a virtual container for your project.",
-      status: "pending",
-      icon: <Container className="h-5 w-5" />,
-    },
-    {
-      id: "2",
-      title: "Project Initialization",
-      description: "Initiating the project and installing dependencies.",
-      status: "pending",
-      icon: <FolderOpen className="h-5 w-5" />,
-    },
-    {
-      id: "3",
-      title: "Project Building",
-      description: "Building the project and generating files.",
-      status: "pending",
-      icon: <Hammer className="h-5 w-5" />,
-    },
-  ]);
+  const loadingStepBase = useMemo(
+    () => [
+      {
+        id: "1",
+        title: "Initializing",
+        description: "Setting up environment and dependencies.",
+        icon: <FolderOpen className="h-5 w-5" />,
+      },
+      {
+        id: "2",
+        title: "Building",
+        description: "Building project artifacts.",
+        icon: <Hammer className="h-5 w-5" />,
+      },
+      {
+        id: "3",
+        title: "Running",
+        description: "Starting app and services.",
+        icon: <Play className="h-5 w-5" />,
+      },
+    ],
+    []
+  );
+
+  const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>(() =>
+    loadingStepBase.map(step => ({ ...step, status: "pending" as const }))
+  );
   const [currentLoadingStep, setCurrentLoadingStep] =
     useState<LoadingStep | null>(null);
   const [progress, setProgress] = useState(0);
@@ -204,56 +208,77 @@ const Project = () => {
     setIsDark(isDarkMode);
   }, []);
 
-  // Monitor project status and update loading steps
+  // Monitor project status and update loading steps (three states)
   useEffect(() => {
     if (!projectId || !isLoading) return;
 
-    const projectStatus = projectStatusData?.data?.getProjectStatus?.status;
+    const status = projectStatusData?.data?.getProjectStatus?.status as
+      | "INITIALIZING"
+      | "BUILDING"
+      | "RUNNING"
+      | string
+      | undefined;
 
-    if (projectStatus === "RUNNING") {
-      // Project is ready, stop loading
-      setLoadingSteps(prev =>
-        prev.map(step => ({ ...step, status: "completed" as const }))
+    let nextSteps: LoadingStep[] = loadingStepBase.map(step => ({
+      ...step,
+      status: "pending" as const,
+    }));
+    let nextProgress = 0;
+    let nextCurrent: LoadingStep | null = nextSteps[0] ?? null;
+
+    if (status === "RUNNING") {
+      nextSteps = loadingStepBase.map(step => ({
+        ...step,
+        status: "completed" as const,
+      }));
+      nextProgress = 100;
+      nextCurrent = null;
+    } else if (status === "BUILDING") {
+      nextSteps = loadingStepBase.map((step, index) =>
+        index === 0
+          ? { ...step, status: "completed" as const }
+          : index === 1
+            ? { ...step, status: "loading" as const }
+            : { ...step, status: "pending" as const }
       );
-      setProgress(100);
-      setIsLoading(false);
-    } else if (projectStatus === "BUILDING") {
-      // Project is building
-      setLoadingSteps(prev =>
-        prev.map((step, index) =>
-          index < 2
-            ? { ...step, status: "completed" as const }
-            : index === 2
-              ? { ...step, status: "loading" as const }
-              : step
-        )
+      nextProgress = 66;
+      nextCurrent = nextSteps[1];
+    } else if (status === "INITIALIZING") {
+      nextSteps = loadingStepBase.map((step, index) =>
+        index === 0
+          ? { ...step, status: "loading" as const }
+          : { ...step, status: "pending" as const }
       );
-      setProgress(66);
-      setCurrentLoadingStep(loadingSteps[2]);
-    } else if (projectStatus === "INITIALIZING") {
-      // Project is initializing
-      setLoadingSteps(prev =>
-        prev.map((step, index) =>
-          index < 1
-            ? { ...step, status: "completed" as const }
-            : index === 1
-              ? { ...step, status: "loading" as const }
-              : step
-        )
-      );
-      setProgress(33);
-      setCurrentLoadingStep(loadingSteps[1]);
-    } else if (projectStatus === "CREATING") {
-      // Container is being created
-      setLoadingSteps(prev =>
-        prev.map((step, index) =>
-          index === 0 ? { ...step, status: "loading" as const } : step
-        )
-      );
-      setProgress(0);
-      setCurrentLoadingStep(loadingSteps[0]);
+      nextProgress = 33;
+      nextCurrent = nextSteps[0];
     }
-  }, [projectStatusData, projectId, isLoading, loadingSteps]);
+
+    setLoadingSteps(prev => {
+      const same =
+        prev.length === nextSteps.length &&
+        prev.every(
+          (p, i) => p.id === nextSteps[i].id && p.status === nextSteps[i].status
+        );
+      return same ? prev : nextSteps;
+    });
+
+    setProgress(prev => (prev === nextProgress ? prev : nextProgress));
+
+    if (status === "RUNNING") setIsLoading(prev => (prev ? false : prev));
+
+    setCurrentLoadingStep(prev => {
+      const prevKey = prev ? `${prev.id}:${prev.status}` : "";
+      const nextKey = nextCurrent
+        ? `${nextCurrent.id}:${nextCurrent.status}`
+        : "";
+      return prevKey === nextKey ? prev : nextCurrent;
+    });
+  }, [
+    projectId,
+    isLoading,
+    projectStatusData?.data?.getProjectStatus?.status,
+    loadingStepBase,
+  ]);
 
   // Update file tree when files data changes
   useEffect(() => {
@@ -267,7 +292,7 @@ const Project = () => {
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!userLoading && !user) {
-      window.location.href = '/login';
+      window.location.href = "/login";
     }
   }, [user, userLoading]);
 
@@ -451,9 +476,9 @@ const Project = () => {
 
     try {
       // Calculate the new path
-      const oldPathParts = oldPath.split('/');
+      const oldPathParts = oldPath.split("/");
       const oldName = oldPathParts[oldPathParts.length - 1];
-      const parentPath = oldPathParts.slice(0, -1).join('/');
+      const parentPath = oldPathParts.slice(0, -1).join("/");
       const newPath = parentPath ? `${parentPath}/${newName}` : newName;
 
       // Call the backend API
