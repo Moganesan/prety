@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import {
@@ -124,11 +124,14 @@ const Project = () => {
   const restartProjectMutation = useRestartProject();
   const normalizedStatus = useMemo(() => {
     const s = projectStatusData?.data?.getProjectStatus?.status;
-    return typeof s === 'string' ? s.trim().toUpperCase() : undefined;
+    return typeof s === "string" ? s.trim().toUpperCase() : undefined;
   }, [projectStatusData?.data?.getProjectStatus?.status]);
   const {
     data: filesData,
     isLoading: filesLoading,
+    isError: filesIsError,
+    error: filesError,
+    refetch: refetchFiles,
   } = useListFiles(projectId || "", "", !!projectId && !isLoading);
   const { data: selectedFileData, isLoading: fileContentLoading } = useReadFile(
     projectId || "",
@@ -140,6 +143,10 @@ const Project = () => {
   const createFileMutation = useCreateFile();
   const deleteFileMutation = useDeleteFile();
   const renameFileMutation = useRenameFile();
+
+  // Explorer polling state when container is not yet accessible
+  const [explorerPolling, setExplorerPolling] = useState(false);
+  const explorerPollingRef = useRef<number | null>(null);
 
   // Get user data for authentication
   const { data: userResponse, isLoading: userLoading } = useQuery({
@@ -277,12 +284,7 @@ const Project = () => {
         : "";
       return prevKey === nextKey ? prev : nextCurrent;
     });
-  }, [
-    projectId,
-    isLoading,
-    normalizedStatus,
-    loadingStepBase,
-  ]);
+  }, [projectId, isLoading, normalizedStatus, loadingStepBase]);
 
   // Update file tree when files data changes
   useEffect(() => {
@@ -292,6 +294,38 @@ const Project = () => {
       setFileTree(files);
     }
   }, [filesData]);
+
+  // Start polling if container not accessible; stop when it is
+  useEffect(() => {
+    const errorMessage = (filesError as Error | undefined)?.message;
+    const shouldPoll =
+      !!projectId && errorMessage === "Container not accessible";
+
+    if (shouldPoll && !explorerPolling) {
+      setExplorerPolling(true);
+      // Kick an immediate refetch and then every 5s
+      void refetchFiles();
+      explorerPollingRef.current = window.setInterval(() => {
+        void refetchFiles();
+      }, 5000);
+    }
+
+    // Cleanup when leaving error state or unmount
+    if (!shouldPoll && explorerPolling) {
+      setExplorerPolling(false);
+      if (explorerPollingRef.current) {
+        clearInterval(explorerPollingRef.current);
+        explorerPollingRef.current = null;
+      }
+    }
+
+    return () => {
+      if (explorerPollingRef.current) {
+        clearInterval(explorerPollingRef.current);
+        explorerPollingRef.current = null;
+      }
+    };
+  }, [projectId, filesIsError, filesError, refetchFiles, explorerPolling]);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -927,7 +961,7 @@ const Project = () => {
 
       {/* Loading Steps */}
       <div className="w-96 space-y-4">
-        {loadingSteps.map((step) => (
+        {loadingSteps.map(step => (
           <div
             key={step.id}
             className={`flex items-center space-x-4 p-4 rounded-lg transition-all duration-300 ${
@@ -1252,7 +1286,12 @@ const Project = () => {
                     onDeleteFile={handleDeleteFile}
                     expandedFolders={expandedFolders}
                     onExpandedFoldersChange={setExpandedFolders}
-                    isLoading={filesLoading || isCreatingFile || isDeletingFile}
+                    isLoading={
+                      explorerPolling ||
+                      filesLoading ||
+                      isCreatingFile ||
+                      isDeletingFile
+                    }
                   />
                 </div>
 
