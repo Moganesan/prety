@@ -38,7 +38,6 @@ export const CREATE_PROJECT_MUTATION = `
         cost
         taskArn
         clusterName
-        deploymentStatus
         publicUrl
         createdAt
         updatedAt
@@ -188,193 +187,193 @@ export const RESTART_PROJECT_MUTATION = `
 `;
 
 export const signUp = async (fullname: string, email: string, password: string) => {
-    const response = await client.post("", {
-        query: SIGNUP_MUTATION,
-        variables: {
-            fullname: fullname,
-            email: email,
-            password: password,
-        },
-    });
+  const response = await client.post("", {
+    query: SIGNUP_MUTATION,
+    variables: {
+      fullname: fullname,
+      email: email,
+      password: password,
+    },
+  });
 
-    return response;
+  return response;
 };
 
 export const signIn = async (email: string, password: string) => {
-    const response = await client.post("", {
-        query: LOGIN_MUTATION,
-        variables: {
-            email: email,
-            password: password,
-        },
-    });
+  const response = await client.post("", {
+    query: LOGIN_MUTATION,
+    variables: {
+      email: email,
+      password: password,
+    },
+  });
 
-    return response;
+  return response;
 };
 
 export const verifyEmail = async (token: string) => {
-    const response = await client.post("", {
-        query: VERIFY_EMAIL_QUERY,
-        variables: {
-            token: token,
-        },
-    });
+  const response = await client.post("", {
+    query: VERIFY_EMAIL_QUERY,
+    variables: {
+      token: token,
+    },
+  });
 
-    return response;
+  return response;
 };
 
 // Project mutations
 export const createProject = async (prompt: string) => {
-    const response = await client.post("", {
-        query: CREATE_PROJECT_MUTATION,
-        variables: {
-            prompt: prompt,
-        },
-    });
+  const response = await client.post("", {
+    query: CREATE_PROJECT_MUTATION,
+    variables: {
+      prompt: prompt,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const modifyProject = async (projectId: string, modificationPrompt: string) => {
-    const response = await client.post("", {
-        query: MODIFY_PROJECT_MUTATION,
-        variables: {
-            projectId: projectId,
-            modificationPrompt: modificationPrompt,
-        },
-    });
+  const response = await client.post("", {
+    query: MODIFY_PROJECT_MUTATION,
+    variables: {
+      projectId: projectId,
+      modificationPrompt: modificationPrompt,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const updateProject = async (projectId: string, data: { name?: string; description?: string; isPublic?: boolean }) => {
-    const response = await client.post("", {
-        query: UPDATE_PROJECT_MUTATION,
-        variables: {
-            projectId: projectId,
-            ...data,
-        },
-    });
+  const response = await client.post("", {
+    query: UPDATE_PROJECT_MUTATION,
+    variables: {
+      projectId: projectId,
+      ...data,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const deleteProject = async (projectId: string) => {
-    const response = await client.post("", {
-        query: DELETE_PROJECT_MUTATION,
-        variables: {
-            projectId: projectId,
-        },
-    });
+  const response = await client.post("", {
+    query: DELETE_PROJECT_MUTATION,
+    variables: {
+      projectId: projectId,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 // File operations
 export const writeFile = async (projectId: string, filePath: string, content: string) => {
-    const response = await client.post("", {
-        query: WRITE_FILE_MUTATION,
-        variables: {
-            projectId: projectId,
-            filePath: filePath,
-            content: content,
-        },
-    });
+  const response = await client.post("", {
+    query: WRITE_FILE_MUTATION,
+    variables: {
+      projectId: projectId,
+      filePath: filePath,
+      content: content,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const createFile = async (projectId: string, filePath: string, isDirectory: boolean = false) => {
-    const response = await client.post("", {
-        query: CREATE_FILE_MUTATION,
-        variables: {
-            projectId: projectId,
-            filePath: filePath,
-            isDirectory: isDirectory,
-        },
-    });
+  const response = await client.post("", {
+    query: CREATE_FILE_MUTATION,
+    variables: {
+      projectId: projectId,
+      filePath: filePath,
+      isDirectory: isDirectory,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const deleteFile = async (projectId: string, filePath: string) => {
-    const response = await client.post("", {
-        query: DELETE_FILE_MUTATION,
-        variables: {
-            projectId: projectId,
-            filePath: filePath,
-        },
-    });
+  const response = await client.post("", {
+    query: DELETE_FILE_MUTATION,
+    variables: {
+      projectId: projectId,
+      filePath: filePath,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const renameFile = async (projectId: string, oldPath: string, newPath: string) => {
-    const response = await client.post("", {
-        query: RENAME_FILE_MUTATION,
-        variables: {
-            projectId: projectId,
-            oldPath: oldPath,
-            newPath: newPath,
-        },
-    });
+  const response = await client.post("", {
+    query: RENAME_FILE_MUTATION,
+    variables: {
+      projectId: projectId,
+      oldPath: oldPath,
+      newPath: newPath,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const runCommand = async (projectId: string, command: string, cwd: string = "") => {
-    const response = await client.post("", {
-        query: RUN_COMMAND_MUTATION,
-        variables: {
-            projectId: projectId,
-            command: command,
-            cwd: cwd,
-        },
-    });
+  const response = await client.post("", {
+    query: RUN_COMMAND_MUTATION,
+    variables: {
+      projectId: projectId,
+      command: command,
+      cwd: cwd,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const buildProject = async (projectId: string) => {
-    const response = await client.post("", {
-        query: BUILD_PROJECT_MUTATION,
-        variables: {
-            projectId: projectId,
-        },
-    });
+  const response = await client.post("", {
+    query: BUILD_PROJECT_MUTATION,
+    variables: {
+      projectId: projectId,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const startDevServer = async (projectId: string) => {
-    const response = await client.post("", {
-        query: START_DEV_SERVER_MUTATION,
-        variables: {
-            projectId: projectId,
-        },
-    });
+  const response = await client.post("", {
+    query: START_DEV_SERVER_MUTATION,
+    variables: {
+      projectId: projectId,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const stopDevServer = async (projectId: string) => {
-    const response = await client.post("", {
-        query: STOP_DEV_SERVER_MUTATION,
-        variables: {
-            projectId: projectId,
-        },
-    });
+  const response = await client.post("", {
+    query: STOP_DEV_SERVER_MUTATION,
+    variables: {
+      projectId: projectId,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
 
 export const restartProject = async (projectId: string) => {
-    const response = await client.post("", {
-        query: RESTART_PROJECT_MUTATION,
-        variables: {
-            projectId: projectId,
-        },
-    });
+  const response = await client.post("", {
+    query: RESTART_PROJECT_MUTATION,
+    variables: {
+      projectId: projectId,
+    },
+  });
 
-    return response.data;
+  return response.data;
 };
