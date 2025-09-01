@@ -9,6 +9,7 @@ import Pricing from "./components/Pricing";
 import FAQ from "./components/FAQ";
 import CTA from "./components/CTA";
 import Footer from "./components/Footer";
+import PreviousProjects from "./components/PreviousProjects";
 
 export default function Home() {
   const {
@@ -26,6 +27,7 @@ export default function Home() {
       <div className="relative z-10">
         <Header />
         <HeroSection />
+        <PreviousProjects />
         <Bento />
         <Features />
         <Pricing />

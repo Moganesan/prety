@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { 
   createProject, 
   writeFile,
@@ -18,6 +19,7 @@ import {
   getDevServerStatus,
   getProjectInfo
 } from "@/app/requests/query";
+import { getMyProjectsPaginated } from "@/app/requests/query";
 import { backendClient } from "@/app/requests/axios";
 
 // Types
@@ -111,13 +113,18 @@ export interface ProjectInfo {
   updatedAt: string;
 }
 
+export interface PaginatedProjects {
+  projects: Project[];
+  nextSkip?: number | null;
+}
+
 // Custom hooks
 export const useCreateProject = () => {
   const queryClient = useQueryClient();
   
   return useMutation({
     mutationFn: (prompt: string) => createProject(prompt),
-    onSuccess: (data) => {
+    onSuccess: () => {
       // Invalidate and refetch project-related queries
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['project'] });
@@ -293,5 +300,21 @@ export const useProjectInfo = (projectId: string, enabled: boolean = true) => {
     queryKey: ['projectInfo', projectId],
     queryFn: () => getProjectInfo(projectId),
     enabled: enabled && !!projectId,
+  });
+};
+
+export const useMyProjectsPaginated = (take: number = 12) => {
+  return useInfiniteQuery({
+    queryKey: ['myProjectsPaginated', take],
+    queryFn: async ({ pageParam }) => {
+      const skip = typeof pageParam === 'number' ? pageParam : 0;
+      return getMyProjectsPaginated({ skip, take });
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      // The GraphQL client returns { data: { getMyProjectsPaginated: { projects, nextSkip } } }
+      const nextSkip = lastPage?.data?.getMyProjectsPaginated?.nextSkip;
+      return typeof nextSkip === 'number' ? nextSkip : undefined;
+    },
   });
 };

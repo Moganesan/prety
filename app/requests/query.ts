@@ -135,6 +135,35 @@ const GET_PROJECT_INFO_QUERY = `
   }
 `;
 
+const GET_MY_PROJECTS_PAGINATED_QUERY = `
+  query GetMyProjectsPaginated($skip: Int, $take: Int) {
+    getMyProjectsPaginated(pagination: { skip: $skip, take: $take }) {
+      projects {
+        id
+        userId
+        name
+        description
+        prompt
+        template
+        aiModel
+        buildStatus
+        buildUrl
+        isPublic
+        tokensUsed
+        cost
+        taskArn
+        clusterName
+        deploymentStatus
+        publicUrl
+        previewUrl
+        createdAt
+        updatedAt
+      }
+      nextSkip
+    }
+  }
+`;
+
 export const getUser = async () => {  
   const response = await client.post("", {
     query: GET_USER_QUERY,
@@ -229,3 +258,15 @@ export const getProjectInfo = async (projectId: string) => {
 
   return response.data;
 };  
+
+export const getMyProjectsPaginated = async ({ skip, take }: { skip: number; take: number }) => {
+  const response = await client.post("", {
+    query: GET_MY_PROJECTS_PAGINATED_QUERY,
+    variables: {
+      skip: skip,
+      take: take,
+    },
+  });
+
+  return response.data;
+};
