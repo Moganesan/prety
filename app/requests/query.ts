@@ -31,7 +31,6 @@ const GET_PROJECT_QUERY = `
       cost
       taskArn
       clusterName
-      deploymentStatus
       publicUrl
       previewUrl
       createdAt
