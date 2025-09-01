@@ -174,6 +174,19 @@ export const STOP_DEV_SERVER_MUTATION = `
   }
 `;
 
+export const RESTART_PROJECT_MUTATION = `
+  mutation RestartProject($projectId: String!) {
+    restartProject(projectId: $projectId) {
+      projectId
+      taskArn
+      status
+      publicUrl
+      logs
+      lastUpdated
+    }
+  }
+`;
+
 export const signUp = async (fullname: string, email: string, password: string) => {
     const response = await client.post("", {
         query: SIGNUP_MUTATION,
@@ -347,6 +360,17 @@ export const startDevServer = async (projectId: string) => {
 export const stopDevServer = async (projectId: string) => {
     const response = await client.post("", {
         query: STOP_DEV_SERVER_MUTATION,
+        variables: {
+            projectId: projectId,
+        },
+    });
+
+    return response.data;
+};
+
+export const restartProject = async (projectId: string) => {
+    const response = await client.post("", {
+        query: RESTART_PROJECT_MUTATION,
         variables: {
             projectId: projectId,
         },

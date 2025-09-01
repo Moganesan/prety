@@ -11,6 +11,7 @@ import {
   startDevServer,
   stopDevServer
 } from "@/app/requests/mutations";
+import { restartProject } from "@/app/requests/mutations";
 import { 
   getProject,
   getProjectStatus, 
@@ -273,6 +274,18 @@ export const useStopDevServer = () => {
     onSuccess: (data, projectId) => {
       // Invalidate dev server status
       queryClient.invalidateQueries({ queryKey: ['devServerStatus', projectId] });
+    },
+  });
+};
+
+export const useRestartProject = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: (projectId: string) => restartProject(projectId),
+    onSuccess: (data, projectId) => {
+      // Invalidate project status to reflect the new state
+      queryClient.invalidateQueries({ queryKey: ['projectStatus', projectId] });
     },
   });
 };

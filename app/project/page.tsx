@@ -15,7 +15,6 @@ import {
   Loader2,
   CheckCircle,
   Circle,
-  Container,
   FolderOpen,
   Hammer,
   MessageSquare,
@@ -37,6 +36,7 @@ import {
   useCreateFile,
   useDeleteFile,
   useRenameFile,
+  useRestartProject,
 } from "@/app/hooks/useProject";
 
 // File structure interface - matches what the components expect
@@ -121,9 +121,13 @@ const Project = () => {
     projectId || "",
     !!projectId && isLoading
   );
+  const restartProjectMutation = useRestartProject();
+  const normalizedStatus = useMemo(() => {
+    const s = projectStatusData?.data?.getProjectStatus?.status;
+    return typeof s === 'string' ? s.trim().toUpperCase() : undefined;
+  }, [projectStatusData?.data?.getProjectStatus?.status]);
   const {
     data: filesData,
-    refetch: refetchFiles,
     isLoading: filesLoading,
   } = useListFiles(projectId || "", "", !!projectId && !isLoading);
   const { data: selectedFileData, isLoading: fileContentLoading } = useReadFile(
@@ -212,7 +216,7 @@ const Project = () => {
   useEffect(() => {
     if (!projectId || !isLoading) return;
 
-    const status = projectStatusData?.data?.getProjectStatus?.status as
+    const status = normalizedStatus as
       | "INITIALIZING"
       | "BUILDING"
       | "RUNNING"
@@ -276,7 +280,7 @@ const Project = () => {
   }, [
     projectId,
     isLoading,
-    projectStatusData?.data?.getProjectStatus?.status,
+    normalizedStatus,
     loadingStepBase,
   ]);
 
@@ -477,7 +481,7 @@ const Project = () => {
     try {
       // Calculate the new path
       const oldPathParts = oldPath.split("/");
-      const oldName = oldPathParts[oldPathParts.length - 1];
+      // const oldName = oldPathParts[oldPathParts.length - 1];
       const parentPath = oldPathParts.slice(0, -1).join("/");
       const newPath = parentPath ? `${parentPath}/${newName}` : newName;
 
@@ -860,6 +864,36 @@ const Project = () => {
     </div>
   );
 
+  // Wake Up Screen Component
+  const WakeUpScreen = () => (
+    <div
+      className={`h-screen flex flex-col items-center justify-center ${isDark ? "text-white" : "text-black"}`}
+      style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
+    >
+      <div className="text-center mb-8">
+        <div className="w-16 h-16 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded-2xl flex items-center justify-center mb-6 mx-auto">
+          <span className="text-white font-bold text-2xl">V</span>
+        </div>
+        <h1 className="text-2xl font-bold mb-2">Assistant is asleep</h1>
+        <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+          Wake up the assistant to start your environment.
+        </p>
+      </div>
+      <Button
+        onClick={() => projectId && restartProjectMutation.mutate(projectId)}
+        disabled={restartProjectMutation.isPending}
+        className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-black hover:opacity-90"
+      >
+        {restartProjectMutation.isPending ? (
+          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+        ) : (
+          <Play className="h-4 w-4 mr-2" />
+        )}
+        Wake Up Assistant
+      </Button>
+    </div>
+  );
+
   // Loading Screen Component
   const LoadingScreen = () => (
     <div
@@ -893,7 +927,7 @@ const Project = () => {
 
       {/* Loading Steps */}
       <div className="w-96 space-y-4">
-        {loadingSteps.map((step, index) => (
+        {loadingSteps.map((step) => (
           <div
             key={step.id}
             className={`flex items-center space-x-4 p-4 rounded-lg transition-all duration-300 ${
@@ -962,6 +996,8 @@ const Project = () => {
         </div>
       )}
 
+      {/* No wake up button here anymore */}
+
       {/* Loading Animation */}
       <div className="mt-12">
         <div className="flex space-x-2">
@@ -994,6 +1030,11 @@ const Project = () => {
   // Don't render anything if user is not authenticated (will redirect)
   if (!user) {
     return null;
+  }
+
+  // If STOPPED, show wake-up screen (no loading UI)
+  if (normalizedStatus === "STOPPED") {
+    return <WakeUpScreen />;
   }
 
   // Show loading if no project ID or still loading
