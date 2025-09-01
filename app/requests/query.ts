@@ -11,7 +11,7 @@ const GET_USER_QUERY = `
       updatedAt
     }
   }
-`; 
+`;
 
 // Project queries
 const GET_PROJECT_QUERY = `
@@ -153,7 +153,6 @@ const GET_MY_PROJECTS_PAGINATED_QUERY = `
         cost
         taskArn
         clusterName
-        deploymentStatus
         publicUrl
         previewUrl
         createdAt
@@ -164,7 +163,7 @@ const GET_MY_PROJECTS_PAGINATED_QUERY = `
   }
 `;
 
-export const getUser = async () => {  
+export const getUser = async () => {
   const response = await client.post("", {
     query: GET_USER_QUERY,
   });
@@ -257,7 +256,7 @@ export const getProjectInfo = async (projectId: string) => {
   });
 
   return response.data;
-};  
+};
 
 export const getMyProjectsPaginated = async ({ skip, take }: { skip: number; take: number }) => {
   const response = await client.post("", {
