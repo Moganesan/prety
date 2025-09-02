@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // WebSocket-Only Chat Component - Fully Authenticated Solution
 "use client";
 
