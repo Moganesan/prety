@@ -1,5 +1,12 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  Suspense,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import {
@@ -1433,4 +1440,19 @@ const Project = () => {
   );
 };
 
-export default Project;
+const ProjectPage = () => (
+  <Suspense
+    fallback={
+      <div className="h-screen flex items-center justify-center bg-black">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-purple-500 mx-auto mb-4" />
+          <p className="text-white">Loading project…</p>
+        </div>
+      </div>
+    }
+  >
+    <Project />
+  </Suspense>
+);
+
+export default ProjectPage;

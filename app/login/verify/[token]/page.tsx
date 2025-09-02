@@ -46,7 +46,7 @@ export default function VerifyPage({
             router.push("/login");
           }, 3000);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Verification error:", err);
         setError("Verification failed. Please try again.");
         setTimeout(() => {

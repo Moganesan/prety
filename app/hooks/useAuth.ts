@@ -43,11 +43,11 @@ export const useSignIn = () => {
 
             return response as AuthResponse;
         },
-        onSuccess: (res: any) => {
+        onSuccess: (_res: unknown) => {
             // Redirect to project page
             router.push("/project");
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
             console.error("Sign in error:", error);
         },
     });
@@ -77,7 +77,7 @@ export const useSignUp = () => {
         onSuccess: (data) => {
             console.log("Sign up successful:", data);
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
             console.error("Sign up error:", error);
         },
     });
