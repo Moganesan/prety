@@ -2,7 +2,7 @@ import Image from "next/image";
 import React from "react";
 import TertiaryButton from "./buttons/tertiary-button";
 
-const pricingPlans = [
+export const pricingPlans = [
   {
     title: "Solo",
     price: "$20/mo",
@@ -43,7 +43,7 @@ const pricingPlans = [
   },
 ];
 
-const PricingCard = ({ plan, idx }: { plan: any; idx: number }) => {
+export const PricingCard = ({ plan, idx }: { plan: any; idx: number }) => {
   return (
     <div
       key={idx}

@@ -13,6 +13,7 @@ import {
 import { Avatar, AvatarFallback } from "@/app/components/ui/avatar";
 import { Separator } from "@/app/components/ui/separator";
 import { Skeleton } from "@/app/components/ui/skeleton";
+import PricingModal from "@/app/components/PricingModal";
 import {
   Gift,
   Crown,
@@ -45,6 +46,7 @@ const NavBar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showNav, setShowNav] = useState(true);
   const lastScrollY = useRef(0);
+  const [pricingOpen, setPricingOpen] = useState(false);
 
   // Fetch user data
   const { data: userResponse, isLoading } = useQuery({
@@ -114,15 +116,29 @@ const NavBar = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-8">
-            {navLinks.map(link => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-gray-300 hover:text-white transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map(link =>
+              link.label === "Pricing" ? (
+                <a
+                  key={link.label}
+                  href="#"
+                  onClick={e => {
+                    e.preventDefault();
+                    setPricingOpen(true);
+                  }}
+                  className="text-gray-300 hover:text-white transition-colors"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="text-gray-300 hover:text-white transition-colors"
+                >
+                  {link.label}
+                </a>
+              )
+            )}
           </nav>
 
           <div className="flex items-center space-x-4">
@@ -360,16 +376,31 @@ const NavBar = () => {
 
           {/* Mobile Navigation Links */}
           <div className="flex flex-col space-y-2 px-6 py-6">
-            {navLinks.map(link => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="block px-2 py-2 text-white font-medium rounded hover:bg-purple-900/30"
-                onClick={closeMobile}
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map(link =>
+              link.label === "Pricing" ? (
+                <a
+                  key={link.label}
+                  href="#"
+                  className="block px-2 py-2 text-white font-medium rounded hover:bg-purple-900/30"
+                  onClick={e => {
+                    e.preventDefault();
+                    closeMobile();
+                    setPricingOpen(true);
+                  }}
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="block px-2 py-2 text-white font-medium rounded hover:bg-purple-900/30"
+                  onClick={closeMobile}
+                >
+                  {link.label}
+                </a>
+              )
+            )}
 
             {/* Mobile Auth Section */}
             <div className="mt-4 pt-4 border-t border-white/20">
@@ -407,6 +438,7 @@ const NavBar = () => {
           </div>
         </div>
       </>
+      <PricingModal open={pricingOpen} onOpenChange={setPricingOpen} />
     </>
   );
 };

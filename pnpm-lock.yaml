@@ -203,9 +203,6 @@ importers:
       tailwind-merge:
         specifier: ^2.5.2
         version: 2.6.0
-      tailwindcss-animate:
-        specifier: ^1.0.7
-        version: 1.0.7(tailwindcss@4.1.11)
       uuid:
         specifier: ^11.1.0
         version: 11.1.0
@@ -249,6 +246,9 @@ importers:
       tailwindcss:
         specifier: ^4
         version: 4.1.11
+      tailwindcss-animate:
+        specifier: ^1.0.7
+        version: 1.0.7(tailwindcss@4.1.11)
       typescript:
         specifier: ^5
         version: 5.8.3

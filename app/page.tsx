@@ -28,8 +28,8 @@ export default function Home() {
         <Header />
         <HeroSection />
         <PreviousProjects />
-        <Bento />
-        <Features />
+        {/* <Bento /> */}
+        {/* <Features /> */}
         <Pricing />
         <FAQ />
         <CTA />
