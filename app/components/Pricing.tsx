@@ -2,6 +2,7 @@
 import Image from "next/image";
 import React, { useState } from "react";
 import TertiaryButton from "./buttons/tertiary-button";
+import { backendClient } from "@/app/requests/axios";
 
 // Strong typing for pricing plans with support for billing periods
 export type BillingPeriod = "monthly" | "yearly";
@@ -48,6 +49,34 @@ export const pricingPlans: PricingPlan[] = [
 ];
 
 export const PricingCard = ({ plan, idx, billingPeriod }: { plan: PricingPlan; idx: number; billingPeriod: BillingPeriod }) => {
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleClick = async () => {
+    if (plan.title.toLowerCase() === "free") {
+      // Scroll smoothly to hero section
+      const hero = document.querySelector(".hero-section");
+      if (hero) hero.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const payload = {
+        plan: plan.title.toUpperCase(),
+        period: billingPeriod === "monthly" ? "MONTHLY" : "YEARLY",
+      } as { plan: string; period: "MONTHLY" | "YEARLY" };
+
+      const { data } = await backendClient.post(`/payments/create-link`, payload);
+      const shortUrl = data?.shortUrl || data?.data?.shortUrl;
+      if (shortUrl) {
+        window.location.href = shortUrl;
+      }
+    } catch (err) {
+      console.error("Failed to create payment link", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
   return (
     <div
       key={idx}
@@ -90,8 +119,21 @@ export const PricingCard = ({ plan, idx, billingPeriod }: { plan: PricingPlan; i
         ))}
       </div>
       <div className="m-5">
-        <TertiaryButton text="Join waitlist" active={Boolean(plan.active)} />
+        <TertiaryButton
+          text={plan.title.toLowerCase() === "free" ? "Prompt" : "Continue"}
+          active={Boolean(plan.active)}
+          onClick={handleClick}
+          disabled={isLoading}
+        />
       </div>
+      {isLoading && (
+        <div className="fixed inset-0 z-[1000] bg-black/70 backdrop-blur-sm flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <p className="text-white/90 text-sm">Creating payment link…</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

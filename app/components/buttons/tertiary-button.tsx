@@ -3,13 +3,20 @@ import React from "react";
 const TertiaryButton = ({
   text,
   active,
+  onClick,
+  disabled,
 }: {
   text: string;
   active: boolean;
+  onClick?: () => void;
+  disabled?: boolean;
 }) => {
   return (
     <a
-      className="rounded-[12px] text-center border border-white/15 flex gap-[10px] text-white cursor-pointer hover:p-[1px] transition-all duration-300 "
+      onClick={disabled ? undefined : onClick}
+      className={`rounded-[12px] text-center border border-white/15 flex gap-[10px] text-white ${
+        disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:p-[1px]"
+      } transition-all duration-300 `}
       style={{
         backdropFilter: "blur(14px)",
         background: "#3D3D3D66",
