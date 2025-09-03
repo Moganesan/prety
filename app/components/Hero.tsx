@@ -4,12 +4,10 @@ import Badge from "./Badge";
 import Image from "next/image";
 import { Button } from "@/app/components/ui/button";
 import { Send } from "lucide-react";
-
-// Add these imports
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
-import { Mic, Plus, Github } from "lucide-react";
+import { Github } from "lucide-react";
 import { useCreateProject } from "@/app/hooks/useProject";
 import { useRouter } from "next/navigation";
+import { usePricingModal } from "@/app/providers/pricing-modal";
 
 const Hero = () => {
   // Add states
@@ -18,19 +16,43 @@ const Hero = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const createProjectMutation = useCreateProject();
   const router = useRouter();
+  const { openPricingModal } = usePricingModal();
 
   const handleCreateProject = async () => {
     if (!prompt.trim()) return;
 
     try {
-      const result = await createProjectMutation.mutateAsync(prompt);
-      const projectId = result.data.createProject.project.id;
-      
+      const result: any = await createProjectMutation.mutateAsync(prompt);
+
+      // Handle GraphQL errors (e.g., insufficient credits)
+      if (result?.errors?.length) {
+        const insufficientCredits = result.errors.some(
+          (e: any) =>
+            e?.message?.toLowerCase()?.includes("insufficient credits") ||
+            e?.extensions?.code === "FORBIDDEN" ||
+            e?.extensions?.originalError?.statusCode === 403
+        );
+        if (insufficientCredits) {
+          openPricingModal({
+            title: "You're out of credits",
+            description: "Choose a plan to get more credits.",
+          });
+          return;
+        }
+        throw new Error(
+          result.errors?.[0]?.message || "Failed to create project"
+        );
+      }
+
+      const projectId = result?.data?.createProject?.project?.id;
+      if (!projectId) {
+        throw new Error("Project ID not returned");
+      }
+
       // Navigate to the project page with the project ID
       router.push(`/project?id=${projectId}`);
     } catch (error) {
       console.error("Failed to create project:", error);
-      // You might want to show a toast notification here
     }
   };
 
@@ -83,7 +105,7 @@ const Hero = () => {
           <div className="relative flex-1 min-h-[120px]">
             <textarea
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={e => setPrompt(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="Build me a game where..."
               className="absolute inset-0 bg-transparent pl-5 pr-16 pt-4 pb-4 text-white placeholder:text-gray-400 text-lg outline-none resize-none rounded-t-2xl"
@@ -109,7 +131,11 @@ const Hero = () => {
               {/* <Button variant="ghost" size="sm" className="p-0 h-auto">
                 <Mic className="w-5 h-5" />
               </Button> */}
-              <Button variant="ghost" size="sm" className="flex items-center gap-1 text-gray-400 hover:text-white">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex items-center gap-1 text-gray-400 hover:text-white"
+              >
                 <Github className="w-4 h-4" />
                 Connect GitHub
               </Button>
