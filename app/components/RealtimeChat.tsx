@@ -17,6 +17,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useChatSocket } from "@/app/hooks/useChatSocket";
+import { usePricingModal } from "@/app/providers/pricing-modal";
 
 interface ChatMessage {
   id: string;
@@ -47,7 +48,12 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
   const [isAITyping, setIsAITyping] = useState(false);
   const [authToken, setAuthToken] = useState<string>("");
   const [connectionError, setConnectionError] = useState<string>("");
+  const [insufficientCreditsActive, setInsufficientCreditsActive] =
+    useState(false);
+  const [insufficientMessage, setInsufficientMessage] = useState<string>("");
+  const [showCreditsBanner, setShowCreditsBanner] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { openPricingModal } = usePricingModal();
 
   // Use the custom hook for WebSocket management
   const {
@@ -70,10 +76,28 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
       if (connected) setConnectionError("");
     },
     onError: error => {
+      const lower = (error || "").toLowerCase();
+      const isInsufficient =
+        lower.includes("insufficient credits") && lower.includes("minimum 0.5");
+      if (isInsufficient) {
+        // Persist error UI and disable input
+        setInsufficientCreditsActive(true);
+        setShowCreditsBanner(true);
+        setInsufficientMessage(error);
+        setIsAITyping(false);
+        // Optional telemetry
+        try {
+          console.log("analytics", {
+            event: "insufficient_credits_notice_shown",
+          });
+        } catch {}
+        return;
+      }
+
       if (
-        error.includes("Authentication") ||
-        error.includes("jwt") ||
-        error.includes("token")
+        lower.includes("authentication") ||
+        lower.includes("jwt") ||
+        lower.includes("token")
       ) {
         setIsAuthenticated(false);
         setConnectionError("Authentication failed - please log in again");
@@ -104,8 +128,26 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isAITyping]);
 
+  // Clear insufficient state when returning from /pricing via focus
+  useEffect(() => {
+    const onFocus = () => {
+      if (sessionStorage.getItem("navigated_to_pricing")) {
+        sessionStorage.removeItem("navigated_to_pricing");
+        setInsufficientCreditsActive(false);
+        setShowCreditsBanner(false);
+        setInsufficientMessage("");
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
   // Send message
   const sendMessage = async () => {
+    if (insufficientCreditsActive) {
+      // Do not clear input; show inline helper via banner below
+      return;
+    }
     if (!newMessage.trim() || isLoading || !isConnected || !isAuthenticated)
       return;
 
@@ -215,6 +257,60 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
             )}
           </div>
         </div>
+
+        {/* Insufficient Credits Banner */}
+        {showCreditsBanner && (
+          <div className="mt-3 p-3 bg-yellow-900/30 border border-yellow-600/40 rounded">
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-left">
+                <div className="text-sm font-semibold text-yellow-300">
+                  Insufficient credits
+                </div>
+                <div className="text-xs text-yellow-200 mt-1">
+                  {(() => {
+                    const m = insufficientMessage;
+                    const match =
+                      /You have\s+([0-9]*\.?[0-9]+)\s+credits/i.exec(m || "");
+                    if (match) {
+                      return `You have ${match[1]} credits remaining. Minimum 0.5 required to chat.`;
+                    }
+                    return (
+                      m ||
+                      "You are out of credits. Minimum 0.5 required to chat."
+                    );
+                  })()}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  className="h-7 bg-purple-600 hover:bg-purple-700 text-white"
+                  onClick={() => {
+                    openPricingModal({
+                      title: "Insufficient credits",
+                      description:
+                        insufficientMessage ||
+                        "Choose a plan to get more credits.",
+                    });
+                  }}
+                >
+                  Buy credits
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs border-yellow-700 text-yellow-200"
+                  onClick={() => setShowCreditsBanner(false)}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+            <div className="text-[11px] text-yellow-300 mt-2">
+              Minimum 0.5 credits required to chat.
+            </div>
+          </div>
+        )}
 
         {/* Connection Error */}
         {connectionError && (
@@ -354,7 +450,12 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
             onKeyPress={handleKeyPress}
             placeholder="Ask about your project..."
             className="flex-1 border border-gray-600 bg-gray-800 text-white placeholder:text-gray-400"
-            disabled={isLoading || !isConnected || !isAuthenticated}
+            disabled={
+              isLoading ||
+              !isConnected ||
+              !isAuthenticated ||
+              insufficientCreditsActive
+            }
           />
           <Button
             onClick={sendMessage}
@@ -364,7 +465,8 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               isLoading ||
               !isConnected ||
               !isAuthenticated ||
-              !newMessage.trim()
+              !newMessage.trim() ||
+              insufficientCreditsActive
             }
           >
             {isLoading ? (
@@ -375,12 +477,14 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
           </Button>
         </div>
 
-        {(!isConnected || !isAuthenticated) && (
+        {(!isConnected || !isAuthenticated || insufficientCreditsActive) && (
           <div className="mt-2 text-center">
             <span className="text-xs text-red-400">
-              {!isAuthenticated
-                ? "Authentication required - please log in"
-                : "Disconnected - messages will be sent when connection is restored"}
+              {insufficientCreditsActive
+                ? "Minimum 0.5 credits required to chat."
+                : !isAuthenticated
+                  ? "Authentication required - please log in"
+                  : "Disconnected - messages will be sent when connection is restored"}
             </span>
           </div>
         )}
