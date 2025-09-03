@@ -9,11 +9,28 @@ import { useCreateProject } from "@/app/hooks/useProject";
 import { useRouter } from "next/navigation";
 import { usePricingModal } from "@/app/providers/pricing-modal";
 
+type GraphQLErrorExtensions = {
+  code?: string;
+  originalError?: { statusCode?: number };
+};
+
+type GraphQLErrorShape = {
+  message: string;
+  extensions?: GraphQLErrorExtensions;
+};
+
+type CreateProjectGraphQLData = {
+  createProject: { project: { id: string } };
+};
+
+type GraphQLResponse<T> = {
+  data?: T;
+  errors?: GraphQLErrorShape[];
+};
+
 const Hero = () => {
   // Add states
   const [prompt, setPrompt] = useState("");
-  const [selectedModel, setSelectedModel] = useState("claude-3.5-sonnet");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const createProjectMutation = useCreateProject();
   const router = useRouter();
   const { openPricingModal } = usePricingModal();
@@ -22,12 +39,13 @@ const Hero = () => {
     if (!prompt.trim()) return;
 
     try {
-      const result: any = await createProjectMutation.mutateAsync(prompt);
+      const result: GraphQLResponse<CreateProjectGraphQLData> =
+        await createProjectMutation.mutateAsync(prompt);
 
       // Handle GraphQL errors (e.g., insufficient credits)
       if (result?.errors?.length) {
         const insufficientCredits = result.errors.some(
-          (e: any) =>
+          (e: GraphQLErrorShape) =>
             e?.message?.toLowerCase()?.includes("insufficient credits") ||
             e?.extensions?.code === "FORBIDDEN" ||
             e?.extensions?.originalError?.statusCode === 403
@@ -59,12 +77,6 @@ const Hero = () => {
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !createProjectMutation.isPending) {
       handleCreateProject();
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
     }
   };
 
