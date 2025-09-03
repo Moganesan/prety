@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback } from "@/app/components/ui/avatar";
 import { Separator } from "@/app/components/ui/separator";
 import { Skeleton } from "@/app/components/ui/skeleton";
 import { usePricingModal } from "@/app/providers/pricing-modal";
+import { deleteCookie } from "@/app/lib/utils";
 import {
   Gift,
   Crown,
@@ -86,8 +87,8 @@ const NavBar = () => {
   };
 
   const handleLogout = () => {
-    // Clear auth cookie
-    document.cookie = "auth=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    // Clear auth cookie across domains and paths
+    deleteCookie("auth");
     // Redirect to home
     window.location.href = "/";
   };
