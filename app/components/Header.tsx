@@ -13,7 +13,7 @@ import {
 import { Avatar, AvatarFallback } from "@/app/components/ui/avatar";
 import { Separator } from "@/app/components/ui/separator";
 import { Skeleton } from "@/app/components/ui/skeleton";
-import PricingModal from "@/app/components/PricingModal";
+import { usePricingModal } from "@/app/providers/pricing-modal";
 import {
   Gift,
   Crown,
@@ -46,7 +46,7 @@ const NavBar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showNav, setShowNav] = useState(true);
   const lastScrollY = useRef(0);
-  const [pricingOpen, setPricingOpen] = useState(false);
+  const { openPricingModal } = usePricingModal();
 
   // Fetch user data
   const { data: userResponse, isLoading } = useQuery({
@@ -123,7 +123,7 @@ const NavBar = () => {
                   href="#"
                   onClick={e => {
                     e.preventDefault();
-                    setPricingOpen(true);
+                    openPricingModal();
                   }}
                   className="text-gray-300 hover:text-white transition-colors"
                 >
@@ -385,7 +385,7 @@ const NavBar = () => {
                   onClick={e => {
                     e.preventDefault();
                     closeMobile();
-                    setPricingOpen(true);
+                    openPricingModal();
                   }}
                 >
                   {link.label}
@@ -438,7 +438,7 @@ const NavBar = () => {
           </div>
         </div>
       </>
-      <PricingModal open={pricingOpen} onOpenChange={setPricingOpen} />
+      {/* Global pricing modal is rendered in Providers; nothing to mount here */}
     </>
   );
 };
