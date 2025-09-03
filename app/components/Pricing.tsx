@@ -3,6 +3,7 @@ import Image from "next/image";
 import React, { useState } from "react";
 import TertiaryButton from "./buttons/tertiary-button";
 import { backendClient } from "@/app/requests/axios";
+import axios from "axios";
 
 // Strong typing for pricing plans with support for billing periods
 export type BillingPeriod = "monthly" | "yearly";
@@ -73,6 +74,18 @@ export const PricingCard = ({ plan, idx, billingPeriod }: { plan: PricingPlan; i
       }
     } catch (err) {
       console.error("Failed to create payment link", err);
+      if (axios.isAxiosError<{ statusCode?: number; message?: string | string[] }>(err)) {
+        const status = err.response?.status;
+        const statusCode = err.response?.data?.statusCode;
+        const message = err.response?.data?.message;
+        const messageText = Array.isArray(message) ? message.join(", ") : message;
+        if (status === 401 || statusCode === 401 || messageText === "Unauthorized") {
+          if (typeof window !== "undefined") {
+            window.location.href = "/login";
+          }
+          return;
+        }
+      }
     } finally {
       setIsLoading(false);
     }
