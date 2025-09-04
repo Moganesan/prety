@@ -122,6 +122,12 @@ const Project = () => {
     useState<LoadingStep | null>(null);
   const [progress, setProgress] = useState(0);
 
+  const ensureProtocol = useCallback((url: string | undefined | null) => {
+    if (!url) return "";
+    const hasProtocol = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url);
+    return hasProtocol ? url : `http://${url}`;
+  }, []);
+
   // API hooks
   const { data: projectData } = useProject(projectId || "", !!projectId);
   const { data: projectStatusData } = useProjectStatus(
@@ -1242,29 +1248,50 @@ const Project = () => {
                       {projectData?.data?.getProject?.previewUrl ? (
                         <iframe
                           key={previewKey}
-                          src={projectData.data.getProject.previewUrl}
+                          src={ensureProtocol(
+                            projectData.data.getProject.previewUrl
+                          )}
                           className="w-full h-full rounded"
                           title="Live Preview"
+                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+                          allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera; autoplay"
+                          referrerPolicy="no-referrer"
                         />
                       ) : (
-                        <div className="flex items-center justify-center h-full">
-                          <div className="text-center">
-                            <Eye
-                              className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                            />
-                            <p
-                              className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
-                            >
-                              Preview Not Available
-                            </p>
-                            <p
-                              className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
-                            >
-                              The preview URL will appear here once the project
-                              is ready
-                            </p>
+                        <>
+                          <div className="flex items-center justify-center h-full">
+                            <div className="text-center">
+                              <Eye
+                                className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                              />
+                              <p
+                                className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                              >
+                                Preview Not Available
+                              </p>
+                              <p
+                                className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                              >
+                                The preview URL will appear here once the
+                                project is ready
+                              </p>
+                            </div>
                           </div>
-                        </div>
+                          {projectData?.data?.getProject?.previewUrl && (
+                            <div className="mt-3">
+                              <a
+                                href={ensureProtocol(
+                                  projectData.data.getProject.previewUrl
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-sm text-purple-400 hover:text-purple-300 underline"
+                              >
+                                Open preview in new tab
+                              </a>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
@@ -1382,29 +1409,50 @@ const Project = () => {
                       {projectData?.data?.getProject?.previewUrl ? (
                         <iframe
                           key={previewKey}
-                          src={projectData.data.getProject.previewUrl}
+                          src={ensureProtocol(
+                            projectData.data.getProject.previewUrl
+                          )}
                           className="w-full h-full rounded"
                           title="Live Preview"
+                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+                          allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera; autoplay"
+                          referrerPolicy="no-referrer"
                         />
                       ) : (
-                        <div className="flex items-center justify-center h-full">
-                          <div className="text-center">
-                            <Eye
-                              className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                            />
-                            <p
-                              className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
-                            >
-                              Preview Not Available
-                            </p>
-                            <p
-                              className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
-                            >
-                              The preview URL will appear here once the project
-                              is ready
-                            </p>
+                        <>
+                          <div className="flex items-center justify-center h-full">
+                            <div className="text-center">
+                              <Eye
+                                className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                              />
+                              <p
+                                className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                              >
+                                Preview Not Available
+                              </p>
+                              <p
+                                className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                              >
+                                The preview URL will appear here once the
+                                project is ready
+                              </p>
+                            </div>
                           </div>
-                        </div>
+                          {projectData?.data?.getProject?.previewUrl && (
+                            <div className="mt-3">
+                              <a
+                                href={ensureProtocol(
+                                  projectData.data.getProject.previewUrl
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-sm text-purple-400 hover:text-purple-300 underline"
+                              >
+                                Open preview in new tab
+                              </a>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
