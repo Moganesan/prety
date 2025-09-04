@@ -18,11 +18,7 @@ export const pricingPlans: PricingPlan[] = [
   {
     title: "Free",
     prices: { monthly: "Free", yearly: "Free" },
-    features: [
-      "50 credits per month",
-      "5 projects",
-      "Web IDE access",
-    ],
+    features: ["50 credits per month", "5 projects", "Web IDE access"],
   },
   {
     title: "Standard",
@@ -42,13 +38,22 @@ export const pricingPlans: PricingPlan[] = [
     features: [
       "1000 credits per month",
       "Unlimited projects",
+      "2x Bigger Machine",
       "Extended support",
     ],
-    active:true
+    active: true,
   },
 ];
 
-export const PricingCard = ({ plan, idx, billingPeriod }: { plan: PricingPlan; idx: number; billingPeriod: BillingPeriod }) => {
+export const PricingCard = ({
+  plan,
+  idx,
+  billingPeriod,
+}: {
+  plan: PricingPlan;
+  idx: number;
+  billingPeriod: BillingPeriod;
+}) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleClick = async () => {
@@ -66,7 +71,10 @@ export const PricingCard = ({ plan, idx, billingPeriod }: { plan: PricingPlan; i
         period: billingPeriod === "monthly" ? "MONTHLY" : "YEARLY",
       } as { plan: string; period: "MONTHLY" | "YEARLY" };
 
-      const { data } = await backendClient.post(`/payments/create-link`, payload);
+      const { data } = await backendClient.post(
+        `/payments/create-link`,
+        payload
+      );
       const shortUrl = data?.shortUrl || data?.data?.shortUrl;
       if (shortUrl) {
         window.location.href = shortUrl;
@@ -96,7 +104,9 @@ export const PricingCard = ({ plan, idx, billingPeriod }: { plan: PricingPlan; i
       )}
 
       <div className="m-5 pb-6 border-b border-[#282729]">
-        <h3 className="text-white text-[26px] md:text-[28px] font-medium">{plan.title}</h3>
+        <h3 className="text-white text-[26px] md:text-[28px] font-medium">
+          {plan.title}
+        </h3>
         <span className="text-white/70 text-[16px] md:text-[18px] font-normal">
           {plan.prices[billingPeriod]}
         </span>
@@ -175,7 +185,12 @@ const Pricing = () => {
       </div>
       <div className="pricing flex flex-col md:flex-row gap-6 md:gap-8 max-w-7xl w-full items-stretch">
         {pricingPlans.map((plan, idx) => (
-          <PricingCard key={idx} plan={plan} idx={idx} billingPeriod={billingPeriod} />
+          <PricingCard
+            key={idx}
+            plan={plan}
+            idx={idx}
+            billingPeriod={billingPeriod}
+          />
         ))}
       </div>
     </section>
