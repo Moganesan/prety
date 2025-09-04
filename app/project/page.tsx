@@ -124,8 +124,17 @@ const Project = () => {
 
   const ensureProtocol = useCallback((url: string | undefined | null) => {
     if (!url) return "";
+    if (url.startsWith("//")) return `https:${url}`;
     const hasProtocol = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url);
-    return hasProtocol ? url : `http://${url}`;
+    return hasProtocol ? url : `https://${url}`;
+  }, []);
+
+  const isMixedContentBlocked = useCallback((url: string) => {
+    if (!url) return false;
+    if (typeof window === "undefined") return false;
+    const onHttps = window.location.protocol === "https:";
+    const isHttp = /^http:\/\//i.test(url);
+    return onHttps && isHttp;
   }, []);
 
   // API hooks
@@ -134,6 +143,8 @@ const Project = () => {
     projectId || "",
     !!projectId && isLoading
   );
+
+  console.log("projectData", projectData);
   const restartProjectMutation = useRestartProject();
   const normalizedStatus = useMemo(() => {
     const s = projectStatusData?.data?.getProjectStatus?.status;
@@ -1239,6 +1250,28 @@ const Project = () => {
                         <Button variant="ghost" size="sm">
                           <Settings className="h-4 w-4" />
                         </Button>
+                        {projectData?.data?.getProject?.previewUrl && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const raw = projectData?.data?.getProject
+                                ?.previewUrl as string;
+                              if (raw)
+                                window.open(
+                                  raw,
+                                  "_blank",
+                                  "noopener,noreferrer"
+                                );
+                            }}
+                            className={
+                              isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"
+                            }
+                            title="Open in new tab"
+                          >
+                            Open in new tab
+                          </Button>
+                        )}
                       </div>
                     </div>
 
@@ -1246,17 +1279,53 @@ const Project = () => {
                       className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
                     >
                       {projectData?.data?.getProject?.previewUrl ? (
-                        <iframe
-                          key={previewKey}
-                          src={ensureProtocol(
-                            projectData.data.getProject.previewUrl
-                          )}
-                          className="w-full h-full rounded"
-                          title="Live Preview"
-                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
-                          allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera; autoplay"
-                          referrerPolicy="no-referrer"
-                        />
+                        (() => {
+                          const raw = projectData?.data?.getProject
+                            ?.previewUrl as string;
+                          if (isMixedContentBlocked(raw)) {
+                            return (
+                              <div className="flex items-center justify-center h-full">
+                                <div className="text-center px-4">
+                                  <Eye
+                                    className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                                  />
+                                  <p
+                                    className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                                  >
+                                    Preview blocked due to mixed content
+                                  </p>
+                                  <p
+                                    className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                                  >
+                                    This preview is HTTP and cannot be embedded
+                                    on an HTTPS page.
+                                  </p>
+                                  <div className="mt-3">
+                                    <a
+                                      href={raw}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="text-sm text-purple-400 hover:text-purple-300 underline"
+                                    >
+                                      Open preview in new tab
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          }
+                          return (
+                            <iframe
+                              key={previewKey}
+                              src={ensureProtocol(raw)}
+                              className="w-full h-full rounded"
+                              title="Live Preview"
+                              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+                              allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera; autoplay"
+                              referrerPolicy="no-referrer"
+                            />
+                          );
+                        })()
                       ) : (
                         <>
                           <div className="flex items-center justify-center h-full">
@@ -1400,6 +1469,28 @@ const Project = () => {
                         <Button variant="ghost" size="sm">
                           <Settings className="h-4 w-4" />
                         </Button>
+                        {projectData?.data?.getProject?.previewUrl && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const raw = projectData?.data?.getProject
+                                ?.previewUrl as string;
+                              if (raw)
+                                window.open(
+                                  raw,
+                                  "_blank",
+                                  "noopener,noreferrer"
+                                );
+                            }}
+                            className={
+                              isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"
+                            }
+                            title="Open in new tab"
+                          >
+                            Open in new tab
+                          </Button>
+                        )}
                       </div>
                     </div>
 
@@ -1407,17 +1498,53 @@ const Project = () => {
                       className={`flex-1 border m-2 rounded ${isDark ? "bg-gray-900 border-gray-700" : "bg-white border-gray-200"}`}
                     >
                       {projectData?.data?.getProject?.previewUrl ? (
-                        <iframe
-                          key={previewKey}
-                          src={ensureProtocol(
-                            projectData.data.getProject.previewUrl
-                          )}
-                          className="w-full h-full rounded"
-                          title="Live Preview"
-                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
-                          allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera; autoplay"
-                          referrerPolicy="no-referrer"
-                        />
+                        (() => {
+                          const raw = projectData?.data?.getProject
+                            ?.previewUrl as string;
+                          if (isMixedContentBlocked(raw)) {
+                            return (
+                              <div className="flex items-center justify-center h-full">
+                                <div className="text-center px-4">
+                                  <Eye
+                                    className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
+                                  />
+                                  <p
+                                    className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
+                                  >
+                                    Preview blocked due to mixed content
+                                  </p>
+                                  <p
+                                    className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
+                                  >
+                                    This preview is HTTP and cannot be embedded
+                                    on an HTTPS page.
+                                  </p>
+                                  <div className="mt-3">
+                                    <a
+                                      href={raw}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="text-sm text-purple-400 hover:text-purple-300 underline"
+                                    >
+                                      Open preview in new tab
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          }
+                          return (
+                            <iframe
+                              key={previewKey}
+                              src={ensureProtocol(raw)}
+                              className="w-full h-full rounded"
+                              title="Live Preview"
+                              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+                              allow="clipboard-read; clipboard-write; fullscreen; geolocation; microphone; camera; autoplay"
+                              referrerPolicy="no-referrer"
+                            />
+                          );
+                        })()
                       ) : (
                         <>
                           <div className="flex items-center justify-center h-full">
