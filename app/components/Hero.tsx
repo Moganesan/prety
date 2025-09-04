@@ -8,6 +8,7 @@ import { Github } from "lucide-react";
 import { useCreateProject } from "@/app/hooks/useProject";
 import { useRouter } from "next/navigation";
 import { usePricingModal } from "@/app/providers/pricing-modal";
+import axios from "axios";
 
 type GraphQLErrorExtensions = {
   code?: string;
@@ -44,6 +45,18 @@ const Hero = () => {
 
       // Handle GraphQL errors (e.g., insufficient credits)
       if (result?.errors?.length) {
+        const unauthorized = result.errors.some(
+          (e: GraphQLErrorShape) =>
+            e?.message?.toLowerCase()?.includes("unauthorized") ||
+            e?.extensions?.code === "UNAUTHENTICATED" ||
+            e?.extensions?.originalError?.statusCode === 401
+        );
+        if (unauthorized) {
+          if (typeof window !== "undefined") {
+            window.location.href = "/login";
+          }
+          return;
+        }
         const insufficientCredits = result.errors.some(
           (e: GraphQLErrorShape) =>
             e?.message?.toLowerCase()?.includes("insufficient credits") ||
@@ -71,6 +84,18 @@ const Hero = () => {
       router.push(`/project?id=${projectId}`);
     } catch (error) {
       console.error("Failed to create project:", error);
+      if (axios.isAxiosError<{ statusCode?: number; message?: string | string[] }>(error)) {
+        const status = error.response?.status;
+        const statusCode = error.response?.data?.statusCode;
+        const message = error.response?.data?.message;
+        const messageText = Array.isArray(message) ? message.join(", ") : message;
+        if (status === 401 || statusCode === 401 || messageText === "Unauthorized") {
+          if (typeof window !== "undefined") {
+            window.location.href = "/login";
+          }
+          return;
+        }
+      }
     }
   };
 
