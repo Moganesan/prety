@@ -29,7 +29,7 @@ import {
 import RealtimeChat from "@/app/components/RealtimeChat";
 import FileExplorer from "@/app/components/FileExplorer";
 import CodeEditor from "@/app/components/CodeEditor";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getUser } from "@/app/requests/query";
 import {
   useProject,
@@ -42,6 +42,7 @@ import {
   useRenameFile,
   useRestartProject,
 } from "@/app/hooks/useProject";
+import { updateProject as updateProjectRequest } from "@/app/requests/mutations";
 
 // File structure interface - matches what the components expect
 interface FileNode {
@@ -78,6 +79,8 @@ const Project = () => {
   const [previewKey, setPreviewKey] = useState(0); // For forcing iframe refresh
   const [isCreatingFile, setIsCreatingFile] = useState(false);
   const [isDeletingFile, setIsDeletingFile] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editName, setEditName] = useState("");
 
   // Simplified loading state only
 
@@ -105,6 +108,25 @@ const Project = () => {
 
   console.log("projectData", projectData);
   const restartProjectMutation = useRestartProject();
+  const queryClient = useQueryClient();
+  const updateProjectMutation = useMutation({
+    mutationFn: ({
+      projectId,
+      name,
+      description,
+      isPublic,
+    }: {
+      projectId: string;
+      name?: string;
+      description?: string;
+      isPublic?: boolean;
+    }) => updateProjectRequest(projectId, { name, description, isPublic }),
+    onSuccess: () => {
+      if (projectId) {
+        queryClient.invalidateQueries({ queryKey: ["project", projectId] });
+      }
+    },
+  });
   const normalizedStatus = useMemo(() => {
     const s = projectStatusData?.data?.getProjectStatus?.status;
     return typeof s === "string" ? s.trim().toUpperCase() : undefined;
@@ -916,14 +938,59 @@ const Project = () => {
             </Button>
             <div className="flex items-center space-x-2">
               <div className="w-6 h-6 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded flex items-center justify-center">
-                <span className="text-white font-bold text-xs">V</span>
+                <Image
+                  src="/logo.png"
+                  alt="Logo"
+                  width={24}
+                  height={24}
+                  className="rounded-full"
+                />
               </div>
-              <div>
-                <span
-                  className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
+              <div className="flex items-center gap-2">
+                {isEditingName ? (
+                  <input
+                    value={editName}
+                    onChange={e => setEditName(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter" && projectId) {
+                        updateProjectMutation.mutate({
+                          projectId,
+                          name: editName,
+                        });
+                        setIsEditingName(false);
+                      } else if (e.key === "Escape") {
+                        setIsEditingName(false);
+                      }
+                    }}
+                    onBlur={() => setIsEditingName(false)}
+                    className={`bg-transparent border-b border-gray-600 focus:outline-none focus:border-purple-400 text-sm ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                    autoFocus
+                  />
+                ) : (
+                  <span
+                    className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
+                  >
+                    {projectData?.data?.getProject?.name || "Untitled Project"}
+                  </span>
+                )}
+                <button
+                  className={`p-1 rounded hover:bg-gray-800 ${isDark ? "text-gray-400 hover:text-white" : "text-gray-600 hover:text-gray-900"}`}
+                  title="Edit project name"
+                  onClick={() => {
+                    setEditName(projectData?.data?.getProject?.name || "");
+                    setIsEditingName(true);
+                  }}
                 >
-                  {projectData?.data?.getProject?.name || "VibeCoding Platform"}
-                </span>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="w-4 h-4"
+                  >
+                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-9 9A2 2 0 016.05 16H4a1 1 0 01-1-1v-2.05a2 2 0 01.586-1.414l9-9z" />
+                    <path d="M15 7l-2-2" />
+                  </svg>
+                </button>
               </div>
             </div>
             <div

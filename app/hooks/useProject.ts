@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { 
-  createProject, 
+import {
+  createProject,
   writeFile,
   createFile,
   deleteFile,
@@ -12,9 +12,9 @@ import {
   stopDevServer
 } from "@/app/requests/mutations";
 import { restartProject } from "@/app/requests/mutations";
-import { 
+import {
   getProject,
-  getProjectStatus, 
+  getProjectStatus,
   readFile,
   getProjectUrls,
   getDevServerStatus,
@@ -122,7 +122,7 @@ export interface PaginatedProjects {
 // Custom hooks
 export const useCreateProject = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (prompt: string) => createProject(prompt),
     onSuccess: () => {
@@ -155,7 +155,7 @@ export const useListFiles = (projectId: string, directory: string = "", enabled:
   return useQuery({
     queryKey: ['files', projectId, directory],
     queryFn: async () => {
-      
+
       const response = await backendClient.get(`/api/ide/files`, {
         params: {
           projectId,
@@ -163,13 +163,13 @@ export const useListFiles = (projectId: string, directory: string = "", enabled:
           tree: 'true' // Get tree structure
         },
       });
-      
+
       const data = response.data;
-      
+
       if (!data.success) {
         throw new Error(data.error || 'Failed to fetch files');
       }
-      
+
       return { data: { listFiles: data.files } };
     },
     enabled: enabled && !!projectId,
@@ -186,7 +186,7 @@ export const useReadFile = (projectId: string, filePath: string, enabled: boolea
 
 export const useWriteFile = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: ({ projectId, filePath, content }: { projectId: string; filePath: string; content: string }) =>
       writeFile(projectId, filePath, content),
@@ -200,7 +200,7 @@ export const useWriteFile = () => {
 
 export const useCreateFile = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: ({ projectId, filePath, isDirectory }: { projectId: string; filePath: string; isDirectory: boolean }) =>
       createFile(projectId, filePath, isDirectory),
@@ -214,7 +214,7 @@ export const useCreateFile = () => {
 
 export const useDeleteFile = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: ({ projectId, filePath }: { projectId: string; filePath: string }) =>
       deleteFile(projectId, filePath),
@@ -228,7 +228,7 @@ export const useDeleteFile = () => {
 
 export const useRenameFile = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: ({ projectId, oldPath, newPath }: { projectId: string; oldPath: string; newPath: string }) =>
       renameFile(projectId, oldPath, newPath),
@@ -256,7 +256,7 @@ export const useBuildProject = () => {
 
 export const useStartDevServer = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (projectId: string) => startDevServer(projectId),
     onSuccess: (data, projectId) => {
@@ -268,7 +268,7 @@ export const useStartDevServer = () => {
 
 export const useStopDevServer = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (projectId: string) => stopDevServer(projectId),
     onSuccess: (data, projectId) => {
@@ -280,7 +280,7 @@ export const useStopDevServer = () => {
 
 export const useRestartProject = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (projectId: string) => restartProject(projectId),
     onSuccess: (data, projectId) => {

@@ -67,7 +67,6 @@ export const MODIFY_PROJECT_MUTATION = `
         cost
         taskArn
         clusterName
-        deploymentStatus
         publicUrl
         createdAt
         updatedAt
@@ -96,7 +95,6 @@ export const UPDATE_PROJECT_MUTATION = `
       cost
       taskArn
       clusterName
-      deploymentStatus
       publicUrl
       createdAt
       updatedAt
