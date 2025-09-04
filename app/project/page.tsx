@@ -20,10 +20,6 @@ import {
   Moon,
   Sun,
   Loader2,
-  CheckCircle,
-  Circle,
-  FolderOpen,
-  Hammer,
   MessageSquare,
   Sparkles,
   HelpCircle,
@@ -57,15 +53,6 @@ interface FileNode {
   isLoading?: boolean;
 }
 
-// Loading step interface
-interface LoadingStep {
-  id: string;
-  title: string;
-  description: string;
-  status: "pending" | "loading" | "completed" | "error";
-  icon: React.ReactNode;
-}
-
 const Project = () => {
   const searchParams = useSearchParams();
   const projectId = searchParams.get("id");
@@ -91,36 +78,7 @@ const Project = () => {
   const [isCreatingFile, setIsCreatingFile] = useState(false);
   const [isDeletingFile, setIsDeletingFile] = useState(false);
 
-  const loadingStepBase = useMemo(
-    () => [
-      {
-        id: "1",
-        title: "Initializing",
-        description: "Setting up environment and dependencies.",
-        icon: <FolderOpen className="h-5 w-5" />,
-      },
-      {
-        id: "2",
-        title: "Building",
-        description: "Building project artifacts.",
-        icon: <Hammer className="h-5 w-5" />,
-      },
-      {
-        id: "3",
-        title: "Running",
-        description: "Starting app and services.",
-        icon: <Play className="h-5 w-5" />,
-      },
-    ],
-    []
-  );
-
-  const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>(() =>
-    loadingStepBase.map(step => ({ ...step, status: "pending" as const }))
-  );
-  const [currentLoadingStep, setCurrentLoadingStep] =
-    useState<LoadingStep | null>(null);
-  const [progress, setProgress] = useState(0);
+  // Simplified loading state only
 
   const ensureProtocol = useCallback((url: string | undefined | null) => {
     if (!url) return "";
@@ -243,72 +201,12 @@ const Project = () => {
     setIsDark(isDarkMode);
   }, []);
 
-  // Monitor project status and update loading steps (three states)
+  // When status becomes RUNNING, stop loading
   useEffect(() => {
-    if (!projectId || !isLoading) return;
-
-    const status = normalizedStatus as
-      | "INITIALIZING"
-      | "BUILDING"
-      | "RUNNING"
-      | string
-      | undefined;
-
-    let nextSteps: LoadingStep[] = loadingStepBase.map(step => ({
-      ...step,
-      status: "pending" as const,
-    }));
-    let nextProgress = 0;
-    let nextCurrent: LoadingStep | null = nextSteps[0] ?? null;
-
-    if (status === "RUNNING") {
-      nextSteps = loadingStepBase.map(step => ({
-        ...step,
-        status: "completed" as const,
-      }));
-      nextProgress = 100;
-      nextCurrent = null;
-    } else if (status === "BUILDING") {
-      nextSteps = loadingStepBase.map((step, index) =>
-        index === 0
-          ? { ...step, status: "completed" as const }
-          : index === 1
-            ? { ...step, status: "loading" as const }
-            : { ...step, status: "pending" as const }
-      );
-      nextProgress = 66;
-      nextCurrent = nextSteps[1];
-    } else if (status === "INITIALIZING") {
-      nextSteps = loadingStepBase.map((step, index) =>
-        index === 0
-          ? { ...step, status: "loading" as const }
-          : { ...step, status: "pending" as const }
-      );
-      nextProgress = 33;
-      nextCurrent = nextSteps[0];
+    if (normalizedStatus === "RUNNING") {
+      setIsLoading(false);
     }
-
-    setLoadingSteps(prev => {
-      const same =
-        prev.length === nextSteps.length &&
-        prev.every(
-          (p, i) => p.id === nextSteps[i].id && p.status === nextSteps[i].status
-        );
-      return same ? prev : nextSteps;
-    });
-
-    setProgress(prev => (prev === nextProgress ? prev : nextProgress));
-
-    if (status === "RUNNING") setIsLoading(prev => (prev ? false : prev));
-
-    setCurrentLoadingStep(prev => {
-      const prevKey = prev ? `${prev.id}:${prev.status}` : "";
-      const nextKey = nextCurrent
-        ? `${nextCurrent.id}:${nextCurrent.status}`
-        : "";
-      return prevKey === nextKey ? prev : nextCurrent;
-    });
-  }, [projectId, isLoading, normalizedStatus, loadingStepBase]);
+  }, [normalizedStatus]);
 
   // Update file tree when files data changes
   useEffect(() => {
@@ -952,123 +850,15 @@ const Project = () => {
     </div>
   );
 
-  // Loading Screen Component
+  // Loading Screen Component (simplified)
   const LoadingScreen = () => (
     <div
       className={`h-screen flex flex-col items-center justify-center ${isDark ? "text-white" : "text-black"}`}
       style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
     >
-      {/* Logo and Title */}
-      <div className="text-center mb-12">
-        <div className="w-16 h-16 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded-2xl flex items-center justify-center mb-6 mx-auto">
-          <span className="text-white font-bold text-2xl">V</span>
-        </div>
-        <h1 className="text-3xl font-bold mb-2">VibeCoding Platform</h1>
-        <p className={`text-lg ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-          Setting up your development environment
-        </p>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="w-96 mb-8">
-        <div className="flex justify-between text-sm mb-2">
-          <span>Progress</span>
-          <span>{progress}%</span>
-        </div>
-        <div className="w-full bg-gray-700 rounded-full h-2">
-          <div
-            className="bg-gradient-to-r from-lovable-purple to-lovable-blue h-2 rounded-full transition-all duration-500 ease-out"
-            style={{ width: `${progress}%` }}
-          ></div>
-        </div>
-      </div>
-
-      {/* Loading Steps */}
-      <div className="w-96 space-y-4">
-        {loadingSteps.map(step => (
-          <div
-            key={step.id}
-            className={`flex items-center space-x-4 p-4 rounded-lg transition-all duration-300 ${
-              step.status === "loading"
-                ? isDark
-                  ? "bg-gray-800 border border-lovable-purple"
-                  : "bg-gray-100 border border-lovable-purple"
-                : step.status === "completed"
-                  ? isDark
-                    ? "bg-gray-800 border border-green-500"
-                    : "bg-gray-100 border border-green-500"
-                  : isDark
-                    ? "bg-gray-800"
-                    : "bg-gray-100"
-            }`}
-          >
-            <div className="flex-shrink-0">
-              {step.status === "loading" ? (
-                <Loader2 className="h-5 w-5 text-lovable-purple animate-spin" />
-              ) : step.status === "completed" ? (
-                <CheckCircle className="h-5 w-5 text-green-500" />
-              ) : (
-                <Circle className="h-5 w-5 text-gray-500" />
-              )}
-            </div>
-            <div className="flex-1">
-              <h3
-                className={`font-medium ${
-                  step.status === "loading"
-                    ? "text-lovable-purple"
-                    : step.status === "completed"
-                      ? "text-green-500"
-                      : isDark
-                        ? "text-gray-400"
-                        : "text-gray-600"
-                }`}
-              >
-                {step.title}
-              </h3>
-              <p
-                className={`text-sm ${
-                  step.status === "loading"
-                    ? "text-lovable-purple"
-                    : step.status === "completed"
-                      ? "text-green-400"
-                      : isDark
-                        ? "text-gray-500"
-                        : "text-gray-500"
-                }`}
-              >
-                {step.description}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Current Step Indicator */}
-      {currentLoadingStep && (
-        <div className="mt-8 text-center">
-          <p
-            className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
-          >
-            Currently: {currentLoadingStep.title}
-          </p>
-        </div>
-      )}
-
-      {/* No wake up button here anymore */}
-
-      {/* Loading Animation */}
-      <div className="mt-12">
-        <div className="flex space-x-2">
-          <div className="w-2 h-2 bg-lovable-purple rounded-full animate-bounce"></div>
-          <div
-            className="w-2 h-2 bg-lovable-pink rounded-full animate-bounce"
-            style={{ animationDelay: "0.1s" }}
-          ></div>
-          <div
-            className="w-2 h-2 bg-lovable-blue rounded-full animate-bounce"
-            style={{ animationDelay: "0.2s" }}
-          ></div>
-        </div>
+      <div className="text-center">
+        <Loader2 className="h-8 w-8 animate-spin text-lovable-purple mx-auto mb-4" />
+        <h1 className="text-2xl font-bold">Initialising environment…</h1>
       </div>
     </div>
   );
