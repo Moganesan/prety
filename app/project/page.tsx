@@ -1125,36 +1125,38 @@ const Project = () => {
                         <>
                           <div className="flex items-center justify-center h-full">
                             <div className="text-center">
-                              <Eye
-                                className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                              />
+                              <div className="relative w-16 h-16 mx-auto mb-6">
+                                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-lovable-purple to-lovable-blue opacity-30 blur-lg animate-pulse" />
+                                <Loader2 className="h-16 w-16 text-lovable-purple animate-spin mx-auto" />
+                              </div>
                               <p
                                 className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
                               >
-                                Preview Not Available
+                                Building your project…
                               </p>
                               <p
                                 className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
                               >
-                                The preview URL will appear here once the
-                                project is ready
+                                Preparing preview environment
                               </p>
+                              <div className="w-64 mx-auto mt-4">
+                                <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                                  <div className="w-1/3 h-full bg-gradient-to-r from-lovable-purple to-lovable-blue animate-pulse rounded-full" />
+                                </div>
+                              </div>
+                              <div className="mt-3 flex items-center justify-center space-x-2">
+                                <span className="w-2 h-2 bg-lovable-purple rounded-full animate-bounce" />
+                                <span
+                                  className="w-2 h-2 bg-lovable-pink rounded-full animate-bounce"
+                                  style={{ animationDelay: "0.1s" }}
+                                />
+                                <span
+                                  className="w-2 h-2 bg-lovable-blue rounded-full animate-bounce"
+                                  style={{ animationDelay: "0.2s" }}
+                                />
+                              </div>
                             </div>
                           </div>
-                          {projectData?.data?.getProject?.previewUrl && (
-                            <div className="mt-3">
-                              <a
-                                href={ensureProtocol(
-                                  projectData.data.getProject.previewUrl
-                                )}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-sm text-purple-400 hover:text-purple-300 underline"
-                              >
-                                Open preview in new tab
-                              </a>
-                            </div>
-                          )}
                         </>
                       )}
                     </div>
@@ -1344,36 +1346,38 @@ const Project = () => {
                         <>
                           <div className="flex items-center justify-center h-full">
                             <div className="text-center">
-                              <Eye
-                                className={`h-12 w-12 mx-auto mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                              />
+                              <div className="relative w-16 h-16 mx-auto mb-6">
+                                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-lovable-purple to-lovable-blue opacity-30 blur-lg animate-pulse" />
+                                <Loader2 className="h-16 w-16 text-lovable-purple animate-spin mx-auto" />
+                              </div>
                               <p
                                 className={`text-lg font-medium ${isDark ? "text-gray-300" : "text-gray-800"}`}
                               >
-                                Preview Not Available
+                                Building your project…
                               </p>
                               <p
                                 className={`text-sm ${isDark ? "text-gray-500" : "text-gray-600"}`}
                               >
-                                The preview URL will appear here once the
-                                project is ready
+                                Preparing preview environment
                               </p>
+                              <div className="w-64 mx-auto mt-4">
+                                <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                                  <div className="w-1/3 h-full bg-gradient-to-r from-lovable-purple to-lovable-blue animate-pulse rounded-full" />
+                                </div>
+                              </div>
+                              <div className="mt-3 flex items-center justify-center space-x-2">
+                                <span className="w-2 h-2 bg-lovable-purple rounded-full animate-bounce" />
+                                <span
+                                  className="w-2 h-2 bg-lovable-pink rounded-full animate-bounce"
+                                  style={{ animationDelay: "0.1s" }}
+                                />
+                                <span
+                                  className="w-2 h-2 bg-lovable-blue rounded-full animate-bounce"
+                                  style={{ animationDelay: "0.2s" }}
+                                />
+                              </div>
                             </div>
                           </div>
-                          {projectData?.data?.getProject?.previewUrl && (
-                            <div className="mt-3">
-                              <a
-                                href={ensureProtocol(
-                                  projectData.data.getProject.previewUrl
-                                )}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-sm text-purple-400 hover:text-purple-300 underline"
-                              >
-                                Open preview in new tab
-                              </a>
-                            </div>
-                          )}
                         </>
                       )}
                     </div>
