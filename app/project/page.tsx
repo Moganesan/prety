@@ -7,6 +7,7 @@ import {
   useRef,
   Suspense,
 } from "react";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import {
@@ -195,10 +196,10 @@ const Project = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Initialize theme on mount
+  // Initialize theme on mount (force dark by default)
   useEffect(() => {
-    const isDarkMode = document.documentElement.classList.contains("dark");
-    setIsDark(isDarkMode);
+    document.documentElement.classList.add("dark");
+    setIsDark(true);
   }, []);
 
   // When status becomes RUNNING, stop loading
@@ -827,9 +828,13 @@ const Project = () => {
       style={{ backgroundColor: isDark ? "#0F1017" : "#F5F5F5" }}
     >
       <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-gradient-to-br from-lovable-purple to-lovable-pink rounded-2xl flex items-center justify-center mb-6 mx-auto">
-          <span className="text-white font-bold text-2xl">V</span>
-        </div>
+        <Image
+          src="/logo.png"
+          alt="Logo"
+          width={64}
+          height={64}
+          className="rounded-xl mb-6 mx-auto"
+        />
         <h1 className="text-2xl font-bold mb-2">Assistant is asleep</h1>
         <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
           Wake up the assistant to start your environment.
@@ -838,12 +843,12 @@ const Project = () => {
       <Button
         onClick={() => projectId && restartProjectMutation.mutate(projectId)}
         disabled={restartProjectMutation.isPending}
-        className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-black hover:opacity-90"
+        className="relative overflow-hidden text-white bg-gradient-to-r from-lovable-purple via-lovable-pink to-lovable-blue hover:from-lovable-purple hover:via-lovable-pink hover:to-lovable-blue shadow-[0_0_30px_rgba(140,69,255,0.45)] hover:shadow-[0_0_50px_rgba(140,69,255,0.7)] ring-2 ring-purple-500/40 hover:ring-purple-400/60 transition-all duration-200 rounded-xl px-5 py-2 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 disabled:opacity-70 disabled:cursor-not-allowed"
       >
         {restartProjectMutation.isPending ? (
           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
         ) : (
-          <Play className="h-4 w-4 mr-2" />
+          <Play className="h-4 w-4 mr-2 text-white" />
         )}
         Wake Up Assistant
       </Button>
