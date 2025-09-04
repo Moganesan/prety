@@ -1007,14 +1007,6 @@ const Project = () => {
               style={{ background: isDark ? "#23242d" : "#23242d" }}
             />
             <Button
-              variant="ghost"
-              size="sm"
-              className={isDark ? "hover:bg-gray-700" : "hover:bg-gray-200"}
-            >
-              <Play className="h-4 w-4 mr-1" />
-              Run
-            </Button>
-            <Button
               size="sm"
               className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-white hover:opacity-90"
             >
@@ -1452,28 +1444,6 @@ const Project = () => {
                 </div>
               </>
             )}
-          </div>
-        </div>
-
-        {/* Bottom Status Bar */}
-        <div
-          className="flex items-center justify-between px-4 py-1 text-xs"
-          style={{
-            backgroundColor: isDark ? "#1A1C25" : undefined,
-            borderTop: "none",
-            color: isDark ? "#888" : undefined,
-          }}
-        >
-          <div className="flex items-center space-x-4">
-            <span className="flex items-center space-x-1">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>Connected</span>
-            </span>
-            <span>VibeCoding v1.0.0</span>
-          </div>
-          <div className="flex items-center space-x-4">
-            <span>Ready</span>
-            <span>{currentTime}</span>
           </div>
         </div>
       </div>
