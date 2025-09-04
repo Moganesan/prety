@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Badge from "./Badge";
 import Image from "next/image";
 import { Button } from "@/app/components/ui/button";
@@ -35,6 +35,24 @@ const Hero = () => {
   const createProjectMutation = useCreateProject();
   const router = useRouter();
   const { openPricingModal } = usePricingModal();
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [maxAutoHeight, setMaxAutoHeight] = useState<number>(0);
+
+  // Auto-grow the textarea to fit content without an internal scrollbar
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const limit = maxAutoHeight || Math.round(window.innerHeight * 0.5);
+    el.style.height = "auto";
+    const newHeight = Math.min(el.scrollHeight, limit);
+    el.style.height = `${newHeight}px`;
+    el.style.overflowY = el.scrollHeight > limit ? "auto" : "hidden";
+  }, [prompt, maxAutoHeight]);
+
+  // Set max auto height to 50% of viewport after mount (avoids SSR issues)
+  useEffect(() => {
+    setMaxAutoHeight(Math.round(window.innerHeight * 0.5));
+  }, []);
 
   const handleCreateProject = async () => {
     if (!prompt.trim()) return;
@@ -84,12 +102,23 @@ const Hero = () => {
       router.push(`/project?id=${projectId}`);
     } catch (error) {
       console.error("Failed to create project:", error);
-      if (axios.isAxiosError<{ statusCode?: number; message?: string | string[] }>(error)) {
+      if (
+        axios.isAxiosError<{
+          statusCode?: number;
+          message?: string | string[];
+        }>(error)
+      ) {
         const status = error.response?.status;
         const statusCode = error.response?.data?.statusCode;
         const message = error.response?.data?.message;
-        const messageText = Array.isArray(message) ? message.join(", ") : message;
-        if (status === 401 || statusCode === 401 || messageText === "Unauthorized") {
+        const messageText = Array.isArray(message)
+          ? message.join(", ")
+          : message;
+        if (
+          status === 401 ||
+          statusCode === 401 ||
+          messageText === "Unauthorized"
+        ) {
           if (typeof window !== "undefined") {
             window.location.href = "/login";
           }
@@ -137,15 +166,16 @@ const Hero = () => {
       </div>
 
       {/* AI Chatbox */}
-      <div className="hero-chatbox w-full max-w-4xl mx-auto mb-8 hero-text-animate px-4">
+      <div className="hero-chatbox relative z-10 w-full max-w-4xl mx-auto mb-8 hero-text-animate px-4">
         <div className="bg-gray-950 border border-gray-700 rounded-2xl flex flex-col">
-          <div className="relative flex-1 min-h-[120px]">
+          <div className="relative">
             <textarea
+              ref={textareaRef}
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="Build me a game where..."
-              className="absolute inset-0 bg-transparent pl-5 pr-16 pt-4 pb-4 text-white placeholder:text-gray-400 text-lg outline-none resize-none rounded-t-2xl"
+              className="w-full bg-transparent pl-5 pr-16 pt-4 pb-6 text-white placeholder:text-gray-400 text-lg outline-none overflow-auto resize-y rounded-t-2xl min-h-[120px] max-h-[50vh]"
               disabled={createProjectMutation.isPending}
             />
             <Button
@@ -222,7 +252,7 @@ const Hero = () => {
         </div>
       </div> */}
       {/* Fade Gradient */}
-      <div className="absolute bottom-0 w-full h-[5rem] md:h-[20rem] bg-gradient-to-t from-black to-transparent" />
+      <div className="pointer-events-none absolute bottom-0 w-full h-[5rem] md:h-[20rem] bg-gradient-to-t from-black to-transparent -z-10" />
     </section>
   );
 };
