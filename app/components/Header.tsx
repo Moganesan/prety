@@ -30,6 +30,8 @@ import {
 // Navigation links data
 const navLinks = [
   { label: "Pricing", href: "#" },
+  { label: "Projects", href: "/#projects" },
+  { label: "About", href: "/about" },
   // { label: "Community", href: "#" },
   // { label: "Enterprise", href: "#" },
   // { label: "Learn", href: "#" },

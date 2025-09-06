@@ -57,7 +57,7 @@ export default function PreviousProjects() {
 
   if (isLoading) {
     return (
-      <section className="container mx-auto px-4 py-12">
+      <section id="projects" className="container mx-auto px-4 py-12">
         <h2 className="text-2xl font-semibold mb-6">Previous Projects</h2>
         <p className="text-sm text-muted-foreground">Loading...</p>
       </section>
@@ -66,7 +66,7 @@ export default function PreviousProjects() {
 
   if (isError) {
     return (
-      <section className="container mx-auto px-4 py-12">
+      <section id="projects" className="container mx-auto px-4 py-12">
         <h2 className="text-2xl font-semibold mb-6">Previous Projects</h2>
         <p className="text-sm text-red-400">Failed to load projects.</p>
       </section>
@@ -74,7 +74,7 @@ export default function PreviousProjects() {
   }
 
   return (
-    <section className="container mx-auto px-4 py-12">
+    <section id="projects" className="container mx-auto px-4 py-12">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-semibold">Previous Projects</h2>
       </div>

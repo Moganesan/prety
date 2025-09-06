@@ -2,9 +2,7 @@ import React from "react";
 import Image from "next/image";
 
 const footerLinks = [
-  // ["Product", "Features", "Integration", "Updates", "FAQ", "Pricing"],
-  // ["Company", "About", "Blog", "Careers", "Manifesto", "Press", "Contact"],
-  // ["Resources", "Examples", "Community", "Guides", "Docs", "Press"],
+  ["Company", "About"],
   ["Legal", "Privacy", "Terms", "Refund Policy"],
 ];
 
@@ -65,7 +63,9 @@ const Footer = () => {
                   <li key={i}>
                     <a
                       href={
-                        item === "Terms"
+                        item === "About"
+                          ? "/about"
+                          : item === "Terms"
                           ? "/terms"
                           : item === "Privacy"
                           ? "/privacy"
