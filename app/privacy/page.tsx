@@ -12,7 +12,7 @@ const Privacy = () => {
           <p className="text-sm text-gray-300">Last updated: September 6, 2025</p>
 
           <p>
-            At Prettyai.dev, your privacy is important to us. This Privacy Policy explains how we collect and use your information when you use our AI-powered SaaS building platform ("Service").
+            At Prettyai.dev, your privacy is important to us. This Privacy Policy explains how we collect and use your information when you use our AI-powered SaaS building platform (&quot;Service&quot;).
           </p>
 
           <div className="space-y-4">

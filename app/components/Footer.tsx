@@ -5,7 +5,7 @@ const footerLinks = [
   ["Product", "Features", "Integration", "Updates", "FAQ", "Pricing"],
   ["Company", "About", "Blog", "Careers", "Manifesto", "Press", "Contact"],
   ["Resources", "Examples", "Community", "Guides", "Docs", "Press"],
-  ["Legal", "Privacy", "Terms", "Security"],
+  ["Legal", "Privacy", "Terms", "Refund Policy", "Security"],
 ];
 
 const Footer = () => {
@@ -63,7 +63,15 @@ const Footer = () => {
                 {col.slice(1).map((item, i) => (
                   <li key={i}>
                     <a
-                      href="#"
+                      href={
+                        item === "Terms"
+                          ? "/terms"
+                          : item === "Privacy"
+                          ? "/privacy"
+                          : item === "Refund Policy"
+                          ? "/refund"
+                          : "#"
+                      }
                       className="hover:underline text-white/50 text-sm font-normal"
                     >
                       {item}
