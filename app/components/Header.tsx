@@ -203,7 +203,7 @@ const NavBar = () => {
                       </div>
 
                       {/* Turn Pro Section */}
-                      <div className="flex items-center justify-between mb-4">
+                      {/* <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center space-x-2">
                           <Crown className="w-4 h-4 text-yellow-400" />
                           <span className="text-sm">Turn Pro</span>
@@ -218,10 +218,10 @@ const NavBar = () => {
                             Upgrade
                           </Button>
                         )}
-                      </div>
+                      </div> */}
 
                       {/* Credits Section */}
-                      <div className="mb-4">
+                      {/* <div className="mb-4">
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-sm font-medium">Credits</span>
                           {isLoading ? (
@@ -246,10 +246,10 @@ const NavBar = () => {
                             </span>
                           )}
                         </div>
-                      </div>
+                      </div> */}
 
                       {/* Action Buttons */}
-                      <div className="flex space-x-2 mb-4">
+                      {/* <div className="flex space-x-2 mb-4">
                         <Button
                           variant="outline"
                           size="sm"
@@ -266,13 +266,13 @@ const NavBar = () => {
                           <UserPlus className="w-4 h-4 mr-2" />
                           Invite
                         </Button>
-                      </div>
+                      </div> */}
 
                       <Separator className="bg-gray-700 mb-4" />
 
                       {/* Bottom Actions */}
                       <div className="space-y-2">
-                        <Button
+                        {/* <Button
                           variant="ghost"
                           size="sm"
                           className="w-full justify-start text-gray-400 hover:text-white"
@@ -296,7 +296,7 @@ const NavBar = () => {
                           <Moon className="w-4 h-4 mr-2" />
                           Appearance
                           <ChevronRight className="w-4 h-4 ml-auto" />
-                        </Button>
+                        </Button> */}
                         <Button
                           variant="ghost"
                           size="sm"
