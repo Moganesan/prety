@@ -2,10 +2,10 @@ import React from "react";
 import Image from "next/image";
 
 const footerLinks = [
-  ["Product", "Features", "Integration", "Updates", "FAQ", "Pricing"],
-  ["Company", "About", "Blog", "Careers", "Manifesto", "Press", "Contact"],
-  ["Resources", "Examples", "Community", "Guides", "Docs", "Press"],
-  ["Legal", "Privacy", "Terms", "Refund Policy", "Security"],
+  // ["Product", "Features", "Integration", "Updates", "FAQ", "Pricing"],
+  // ["Company", "About", "Blog", "Careers", "Manifesto", "Press", "Contact"],
+  // ["Resources", "Examples", "Community", "Guides", "Docs", "Press"],
+  ["Legal", "Privacy", "Terms", "Refund Policy"],
 ];
 
 const Footer = () => {
@@ -27,7 +27,7 @@ const Footer = () => {
                 <span className="text-lg font-medium">Pretty AI</span>
               </div>
             </div>
-            {/* Social icons */}
+            {/* Social icons (commented out)
             <div className="flex items-center gap-2 md:gap-8 md:mt-12 md:mb-2">
               <a href="#" aria-label="X">
                 <Image src="/icons/x-logo.svg" alt="X" width={28} height={28} />
@@ -49,6 +49,7 @@ const Footer = () => {
                 />
               </a>
             </div>
+            */}
           </div>
 
           {/* Footer links */}

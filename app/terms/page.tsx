@@ -1,5 +1,6 @@
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import Link from "next/link";
 
 const Terms = () => {
   return (
@@ -38,7 +39,7 @@ const Terms = () => {
             </ul>
             <p>
               Access requires registration and a paid subscription plan described on our Pricing page{' '}
-              <a href="https://prettyai.dev/pricing" className="text-purple-400 hover:underline">https://prettyai.dev/pricing</a>.
+              <Link href="/#pricing" className="text-purple-400 hover:underline">view pricing</Link>.
             </p>
           </div>
 

@@ -165,7 +165,7 @@ const Pricing = () => {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
 
   return (
-    <section className="w-screen px-6 md:px-8 max-w-7xl mx-auto flex flex-col items-center justify-center">
+    <section id="pricing" className="w-screen px-6 md:px-8 max-w-7xl mx-auto flex flex-col items-center justify-center">
       <div className=" mx-auto py-[76px] px-[50px] text-center">
         <h3 className="mb-4 text-white text-[56px] font-medium">Pricing</h3>
 

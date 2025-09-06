@@ -29,11 +29,11 @@ import {
 
 // Navigation links data
 const navLinks = [
-  { label: "Community", href: "#" },
   { label: "Pricing", href: "#" },
-  { label: "Enterprise", href: "#" },
-  { label: "Learn", href: "#" },
-  { label: "Launched", href: "#" },
+  // { label: "Community", href: "#" },
+  // { label: "Enterprise", href: "#" },
+  // { label: "Learn", href: "#" },
+  // { label: "Launched", href: "#" },
 ];
 
 interface User {
