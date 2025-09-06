@@ -7,6 +7,7 @@ const GET_USER_QUERY = `
       email
       fullname
       profile
+      creditBalance
       createdAt
       updatedAt
     }

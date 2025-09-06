@@ -16,15 +16,12 @@ import { Skeleton } from "@/app/components/ui/skeleton";
 import { usePricingModal } from "@/app/providers/pricing-modal";
 import { deleteCookie } from "@/app/lib/utils";
 import {
-  Gift,
   Crown,
-  Settings,
-  UserPlus,
-  HelpCircle,
-  Moon,
   LogOut,
-  ChevronRight,
   Loader2,
+  CreditCard,
+  Plus,
+  Coins,
 } from "lucide-react";
 
 // Navigation links data
@@ -147,6 +144,35 @@ const NavBar = () => {
           <div className="flex items-center space-x-4">
             {user || isLoading ? (
               <div className="flex items-center space-x-4">
+                {/* Credits in Header (desktop only) */}
+                <div className="hidden md:flex items-center space-x-3 mr-1">
+                  {isLoading ? (
+                    <>
+                      <Skeleton className="h-8 w-20 rounded-full bg-gray-700" />
+                      <Skeleton className="h-9 w-32 rounded-full bg-gray-700" />
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center h-8 px-3 rounded-full bg-[#2b2a29] border border-white/10 shadow-inner">
+                        <span className="flex items-center justify-center w-5 h-5 mr-2 rounded-full bg-gradient-to-br from-amber-400 to-yellow-600 shadow">
+                          <Coins className="w-3 h-3 text-black/80" />
+                        </span>
+                        <span className="text-sm font-semibold text-amber-300">
+                          {Number(userResponse?.data?.me?.creditBalance ?? 0).toFixed(2)}
+                        </span>
+                      </div>
+                      <Button
+                        onClick={() => {
+                          openPricingModal();
+                        }}
+                        className="h-9 rounded-full bg-gradient-to-r from-yellow-400 to-amber-500 text-black font-semibold hover:from-yellow-300 hover:to-amber-400"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Buy Credits
+                      </Button>
+                    </>
+                  )}
+                </div>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -203,50 +229,24 @@ const NavBar = () => {
                       </div>
 
                       {/* Turn Pro Section */}
-                      {/* <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center space-x-2">
-                          <Crown className="w-4 h-4 text-yellow-400" />
-                          <span className="text-sm">Turn Pro</span>
-                        </div>
-                        {isLoading ? (
-                          <Skeleton className="h-8 w-16 bg-gray-700" />
-                        ) : (
-                          <Button
-                            size="sm"
-                            className="bg-purple-600 hover:bg-purple-700 text-white"
-                          >
-                            Upgrade
-                          </Button>
-                        )}
-                      </div> */}
-
-                      {/* Credits Section */}
-                      {/* <div className="mb-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-medium">Credits</span>
+                      {userResponse?.data?.me?.creditBalance === 0 && (
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center space-x-2">
+                            <Crown className="w-4 h-4 text-yellow-400" />
+                            <span className="text-sm">Turn Pro</span>
+                          </div>
                           {isLoading ? (
-                            <Skeleton className="h-4 w-12 bg-gray-700" />
+                            <Skeleton className="h-8 w-16 bg-gray-700" />
                           ) : (
                             <Button
-                              variant="ghost"
                               size="sm"
-                              className="text-xs text-gray-400 hover:text-white p-0 h-auto"
+                              className="bg-purple-600 hover:bg-purple-700 text-white"
                             >
-                              Upgrade <ChevronRight className="w-3 h-3 ml-1" />
+                              Upgrade
                             </Button>
                           )}
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
-                          {isLoading ? (
-                            <Skeleton className="h-3 w-32 bg-gray-700" />
-                          ) : (
-                            <span className="text-xs text-gray-400">
-                              You are out of credits
-                            </span>
-                          )}
-                        </div>
-                      </div> */}
+                      )}
 
                       {/* Action Buttons */}
                       {/* <div className="flex space-x-2 mb-4">
@@ -268,7 +268,7 @@ const NavBar = () => {
                         </Button>
                       </div> */}
 
-                      <Separator className="bg-gray-700 mb-4" />
+                      {/* <Separator className="bg-gray-700 mb-4" /> */}
 
                       {/* Bottom Actions */}
                       <div className="space-y-2">
