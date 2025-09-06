@@ -24,6 +24,7 @@ const Footer = () => {
                 />
                 <span className="text-lg font-medium">Pretty AI</span>
               </div>
+              {/* Contact details under logo removed for consistency */}
             </div>
             {/* Social icons (commented out)
             <div className="flex items-center gap-2 md:gap-8 md:mt-12 md:mb-2">
@@ -51,7 +52,7 @@ const Footer = () => {
           </div>
 
           {/* Footer links */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-8 justify-items-start">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 md:gap-8 justify-items-start">
             {footerLinks.map((col, idx) => (
               <ul key={idx} className="flex flex-col gap-3 min-w-[120px]">
                 <li>
@@ -81,6 +82,23 @@ const Footer = () => {
                 ))}
               </ul>
             ))}
+          </div>
+
+          {/* Contact - right side */}
+          <div className="min-w-[220px]">
+            <ul className="flex flex-col gap-3">
+              <li>
+                <span className="font-medium text-[14px] mb-1 text-white">Contact us</span>
+              </li>
+              <li>
+                <a href="mailto:contact@prettyai.dev" className="hover:underline text-white/50 text-sm font-normal">
+                  contact@prettyai.dev
+                </a>
+              </li>
+              <li className="text-white/50 text-sm font-normal">
+                ph: <a href="tel:+919677645152" className="hover:underline">+91 9677645152</a>
+              </li>
+            </ul>
           </div>
         </div>
       </div>

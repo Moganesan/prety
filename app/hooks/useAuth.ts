@@ -45,7 +45,7 @@ export const useSignIn = () => {
         },
         onSuccess: (_res: unknown) => {
             // Redirect to project page
-            router.push("/project");
+            router.push("/");
         },
         onError: (error: unknown) => {
             console.error("Sign in error:", error);
