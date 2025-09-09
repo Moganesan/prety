@@ -153,10 +153,8 @@ const Project = () => {
   const renameFileMutation = useRenameFile();
   const startDevServerMutation = useStartDevServer();
   const stopDevServerMutation = useStopDevServer();
-  const { data: devServerStatusData } = useDevServerStatus(
-    projectId || "",
-    !!projectId
-  );
+  const { data: devServerStatusData, refetch: refetchDevServerStatus } =
+    useDevServerStatus(projectId || "", !!projectId);
   const isDevRunning = devServerStatusData?.data?.getDevServerStatus?.isRunning;
 
   // Explorer polling state when container is not yet accessible
@@ -1009,9 +1007,14 @@ const Project = () => {
             {isDevRunning ? (
               <Button
                 size="sm"
-                onClick={() =>
-                  projectId && stopDevServerMutation.mutate(projectId)
-                }
+                onClick={() => {
+                  if (projectId)
+                    stopDevServerMutation.mutate(projectId, {
+                      onSettled: () => {
+                        refetchDevServerStatus();
+                      },
+                    });
+                }}
                 disabled={stopDevServerMutation.isPending}
                 className="text-white bg-gradient-to-r from-rose-600 to-rose-500 hover:opacity-90"
               >
@@ -1025,9 +1028,14 @@ const Project = () => {
             ) : (
               <Button
                 size="sm"
-                onClick={() =>
-                  projectId && startDevServerMutation.mutate(projectId)
-                }
+                onClick={() => {
+                  if (projectId)
+                    startDevServerMutation.mutate(projectId, {
+                      onSettled: () => {
+                        refetchDevServerStatus();
+                      },
+                    });
+                }}
                 disabled={startDevServerMutation.isPending}
                 className="text-white bg-gradient-to-r from-green-600 to-green-500 hover:opacity-90"
               >
