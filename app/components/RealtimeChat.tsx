@@ -107,6 +107,10 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     },
   });
 
+  const subscriptionErrorActive = (connectionError || "")
+    .toLowerCase()
+    .includes("subscription");
+
   // Get auth token from cookies
   useEffect(() => {
     const token = document?.cookie
@@ -331,6 +335,21 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   className="text-xs h-6"
                 >
                   Log in
+                </Button>
+              ) : subscriptionErrorActive ? (
+                <Button
+                  onClick={() =>
+                    openPricingModal({
+                      title: "No active subscription",
+                      description:
+                        connectionError ||
+                        "Choose a plan to continue chatting.",
+                    })
+                  }
+                  size="sm"
+                  className="text-xs h-6 bg-purple-600 hover:bg-purple-700 text-white"
+                >
+                  Buy
                 </Button>
               ) : (
                 <Button
