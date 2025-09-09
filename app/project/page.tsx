@@ -1006,32 +1006,39 @@ const Project = () => {
               className="w-px h-6 mx-2"
               style={{ background: isDark ? "#23242d" : "#23242d" }}
             />
-            <Button
-              size="sm"
-              onClick={() => projectId && startDevServerMutation.mutate(projectId)}
-              disabled={startDevServerMutation.isPending || isDevRunning}
-              className="text-white bg-gradient-to-r from-green-600 to-green-500 hover:opacity-90"
-            >
-              {startDevServerMutation.isPending ? (
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-              ) : (
-                <Play className="h-4 w-4 mr-1" />
-              )}
-              Run
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => projectId && stopDevServerMutation.mutate(projectId)}
-              disabled={stopDevServerMutation.isPending || !isDevRunning}
-              className="text-white bg-gradient-to-r from-rose-600 to-rose-500 hover:opacity-90"
-            >
-              {stopDevServerMutation.isPending ? (
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-              ) : (
-                <Square className="h-4 w-4 mr-1" />
-              )}
-              Stop
-            </Button>
+            {isDevRunning ? (
+              <Button
+                size="sm"
+                onClick={() =>
+                  projectId && stopDevServerMutation.mutate(projectId)
+                }
+                disabled={stopDevServerMutation.isPending}
+                className="text-white bg-gradient-to-r from-rose-600 to-rose-500 hover:opacity-90"
+              >
+                {stopDevServerMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Square className="h-4 w-4 mr-1" />
+                )}
+                Stop
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                onClick={() =>
+                  projectId && startDevServerMutation.mutate(projectId)
+                }
+                disabled={startDevServerMutation.isPending}
+                className="text-white bg-gradient-to-r from-green-600 to-green-500 hover:opacity-90"
+              >
+                {startDevServerMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4 mr-1" />
+                )}
+                Run
+              </Button>
+            )}
             <Button
               size="sm"
               className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-white hover:opacity-90"
