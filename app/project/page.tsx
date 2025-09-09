@@ -25,6 +25,7 @@ import {
   Sparkles,
   HelpCircle,
   RefreshCw,
+  Square,
 } from "lucide-react";
 import RealtimeChat from "@/app/components/RealtimeChat";
 import FileExplorer from "@/app/components/FileExplorer";
@@ -41,6 +42,9 @@ import {
   useDeleteFile,
   useRenameFile,
   useRestartProject,
+  useStartDevServer,
+  useStopDevServer,
+  useDevServerStatus,
 } from "@/app/hooks/useProject";
 import { updateProject as updateProjectRequest } from "@/app/requests/mutations";
 
@@ -70,7 +74,6 @@ const Project = () => {
   const [isPreviewResizing, setIsPreviewResizing] = useState(false);
   const [activeMode, setActiveMode] = useState<"chat" | "editor">("chat");
   const [isDark, setIsDark] = useState(true);
-  const [currentTime, setCurrentTime] = useState("00:00:00");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
     new Set()
   );
@@ -148,6 +151,13 @@ const Project = () => {
   const createFileMutation = useCreateFile();
   const deleteFileMutation = useDeleteFile();
   const renameFileMutation = useRenameFile();
+  const startDevServerMutation = useStartDevServer();
+  const stopDevServerMutation = useStopDevServer();
+  const { data: devServerStatusData } = useDevServerStatus(
+    projectId || "",
+    !!projectId
+  );
+  const isDevRunning = devServerStatusData?.data?.getDevServerStatus?.isRunning;
 
   // Explorer polling state when container is not yet accessible
   const [explorerPolling, setExplorerPolling] = useState(false);
@@ -206,17 +216,7 @@ const Project = () => {
     });
   };
 
-  // Initialize time on client side to prevent hydration mismatch
-  useEffect(() => {
-    const updateTime = () => {
-      setCurrentTime(new Date().toLocaleTimeString());
-    };
-
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
+  // (removed unused current time ticker)
 
   // Initialize theme on mount (force dark by default)
   useEffect(() => {
@@ -1006,6 +1006,32 @@ const Project = () => {
               className="w-px h-6 mx-2"
               style={{ background: isDark ? "#23242d" : "#23242d" }}
             />
+            <Button
+              size="sm"
+              onClick={() => projectId && startDevServerMutation.mutate(projectId)}
+              disabled={startDevServerMutation.isPending || isDevRunning}
+              className="text-white bg-gradient-to-r from-green-600 to-green-500 hover:opacity-90"
+            >
+              {startDevServerMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4 mr-1" />
+              )}
+              Run
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => projectId && stopDevServerMutation.mutate(projectId)}
+              disabled={stopDevServerMutation.isPending || !isDevRunning}
+              className="text-white bg-gradient-to-r from-rose-600 to-rose-500 hover:opacity-90"
+            >
+              {stopDevServerMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+              ) : (
+                <Square className="h-4 w-4 mr-1" />
+              )}
+              Stop
+            </Button>
             <Button
               size="sm"
               className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-white hover:opacity-90"
