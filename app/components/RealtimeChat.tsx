@@ -148,7 +148,13 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
       // Do not clear input; show inline helper via banner below
       return;
     }
-    if (!newMessage.trim() || isLoading || !isConnected || !isAuthenticated)
+    if (
+      !newMessage.trim() ||
+      isLoading ||
+      !isConnected ||
+      !isAuthenticated ||
+      connectionError
+    )
       return;
 
     const messageToSend = newMessage.trim();
@@ -454,7 +460,8 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               isLoading ||
               !isConnected ||
               !isAuthenticated ||
-              insufficientCreditsActive
+              insufficientCreditsActive ||
+              !!connectionError
             }
           />
           <Button
@@ -466,7 +473,8 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               !isConnected ||
               !isAuthenticated ||
               !newMessage.trim() ||
-              insufficientCreditsActive
+              insufficientCreditsActive ||
+              !!connectionError
             }
           >
             {isLoading ? (
