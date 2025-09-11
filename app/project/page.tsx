@@ -1036,7 +1036,10 @@ const Project = () => {
                       },
                     });
                 }}
-                disabled={startDevServerMutation.isPending}
+                disabled={
+                  startDevServerMutation.isPending ||
+                  !projectData?.data?.getProject?.previewUrl
+                }
                 className="text-white bg-gradient-to-r from-green-600 to-green-500 hover:opacity-90"
               >
                 {startDevServerMutation.isPending ? (
