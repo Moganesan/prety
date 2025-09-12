@@ -10,6 +10,7 @@ import {
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
+import { Popover, PopoverTrigger, PopoverContent } from "@/app/components/ui/popover";
 import {
   Code,
   Eye,
@@ -45,6 +46,7 @@ import {
   useStartDevServer,
   useStopDevServer,
   useDevServerStatus,
+  useProjectUrls,
 } from "@/app/hooks/useProject";
 import { updateProject as updateProjectRequest } from "@/app/requests/mutations";
 
@@ -156,6 +158,7 @@ const Project = () => {
   const { data: devServerStatusData, refetch: refetchDevServerStatus } =
     useDevServerStatus(projectId || "", !!projectId);
   const isDevRunning = devServerStatusData?.data?.getDevServerStatus?.isRunning;
+  const { data: projectUrlsData } = useProjectUrls(projectId || "", !!projectId);
 
   // Explorer polling state when container is not yet accessible
   const [explorerPolling, setExplorerPolling] = useState(false);
@@ -1050,13 +1053,62 @@ const Project = () => {
                 Run
               </Button>
             )}
-            <Button
-              size="sm"
-              className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-white hover:opacity-90"
-            >
-              <Share className="h-4 w-4 mr-1" />
-              Publish
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  size="sm"
+                  className="bg-gradient-to-r from-lovable-purple to-lovable-blue text-white hover:opacity-90"
+                >
+                  <Share className="h-4 w-4 mr-1" />
+                  Publish
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className={`${isDark ? "bg-gray-900 border-gray-700 text-gray-200" : "bg-white border-gray-200 text-gray-800"} w-80`}> 
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Development</span>
+                    {projectUrlsData?.data?.getProjectUrls?.development ? (
+                      <a
+                        href={ensureProtocol(projectUrlsData?.data?.getProjectUrls?.development)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-purple-400 hover:text-purple-300 underline"
+                      >
+                        Open
+                      </a>
+                    ) : (
+                      <span className="text-xs text-gray-500">Not available</span>
+                    )}
+                  </div>
+                  {projectUrlsData?.data?.getProjectUrls?.development && (
+                    <div className={`text-xs break-all rounded p-2 ${isDark ? "bg-gray-800 text-gray-300" : "bg-gray-100 text-gray-700"}`}>
+                      {ensureProtocol(projectUrlsData?.data?.getProjectUrls?.development)}
+                    </div>
+                  )}
+                  <div className={`h-px ${isDark ? "bg-gray-700" : "bg-gray-200"}`} />
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Production</span>
+                    {projectUrlsData?.data?.getProjectUrls?.production ? (
+                      <a
+                        href={ensureProtocol(projectUrlsData?.data?.getProjectUrls?.production)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-purple-400 hover:text-purple-300 underline"
+                      >
+                        Open
+                      </a>
+                    ) : (
+                      <span className="text-xs text-gray-500">Not available</span>
+                    )}
+                  </div>
+                  {projectUrlsData?.data?.getProjectUrls?.production && (
+                    <div className={`text-xs break-all rounded p-2 ${isDark ? "bg-gray-800 text-gray-300" : "bg-gray-100 text-gray-700"}`}>
+                      {ensureProtocol(projectUrlsData?.data?.getProjectUrls?.production)}
+                    </div>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
             <Button
               variant="ghost"
               size="sm"
@@ -1144,9 +1196,6 @@ const Project = () => {
                           }
                         >
                           <RefreshCw className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm">
-                          <Settings className="h-4 w-4" />
                         </Button>
                         {projectData?.data?.getProject?.previewUrl && (
                           <Button
