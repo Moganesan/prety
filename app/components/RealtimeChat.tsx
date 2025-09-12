@@ -36,11 +36,13 @@ interface ChatMessage {
 interface RealtimeChatProps {
   projectId: string; // Required - no general chat
   isDark?: boolean;
+  isInputDisabled?: boolean;
 }
 
 const RealtimeChat: React.FC<RealtimeChatProps> = ({
   projectId,
   isDark = true,
+  isInputDisabled = false,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -155,6 +157,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     if (
       !newMessage.trim() ||
       isLoading ||
+      isAITyping ||
       !isConnected ||
       !isAuthenticated ||
       connectionError
@@ -477,10 +480,12 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
             className="flex-1 border border-gray-600 bg-gray-800 text-white placeholder:text-gray-400"
             disabled={
               isLoading ||
+              isAITyping ||
               !isConnected ||
               !isAuthenticated ||
               insufficientCreditsActive ||
-              !!connectionError
+              !!connectionError ||
+              isInputDisabled
             }
           />
           <Button
@@ -489,11 +494,13 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
             className="shrink-0 bg-purple-600 hover:bg-purple-700"
             disabled={
               isLoading ||
+              isAITyping ||
               !isConnected ||
               !isAuthenticated ||
               !newMessage.trim() ||
               insufficientCreditsActive ||
-              !!connectionError
+              !!connectionError ||
+              isInputDisabled
             }
           >
             {isLoading ? (

@@ -1149,7 +1149,15 @@ const Project = () => {
                     maxWidth: 1000,
                   }}
                 >
-                  <RealtimeChat projectId={projectId || ""} isDark={isDark} />
+                  <RealtimeChat
+                    projectId={projectId || ""}
+                    isDark={isDark}
+                    isInputDisabled={
+                      (projectData?.data?.getProject?.buildStatus || "")
+                        .toLowerCase() === "building" ||
+                      devServerStatusData?.data?.getDevServerStatus?.isRunning === false
+                    }
+                  />
                 </div>
 
                 {/* Chat Resize Handle */}
