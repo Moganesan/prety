@@ -318,7 +318,9 @@ const Auth = () => {
                 <Button
                   variant="outline"
                   className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                  onClick={() => window.location.href = `${backendClient.defaults.baseURL}/auth/google`}
+                  onClick={() =>
+                    (window.location.href = `${backendClient.defaults.baseURL}/auth/google`)
+                  }
                 >
                   <Mail className="w-4 h-4 mr-2" />
                   Google
@@ -326,6 +328,9 @@ const Auth = () => {
                 <Button
                   variant="outline"
                   className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                  onClick={() =>
+                    (window.location.href = `${backendClient.defaults.baseURL}/auth/github`)
+                  }
                 >
                   <Github className="w-4 h-4 mr-2" />
                   GitHub
