@@ -183,7 +183,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          a: ({ node, ...props }) => (
+          a: (props) => (
             <a
               {...props}
               target="_blank"
@@ -191,31 +191,37 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               className="underline text-purple-300 hover:text-purple-200"
             />
           ),
-          code: ({ inline, className, children, ...props }) => {
-            const isInline = (inline as unknown as boolean) || !String(children).includes("\n");
+          code: (props) => {
+            const { inline, className, children, ...rest } = props as any;
+            const isInline = inline || !String(children).includes("\n");
             return isInline ? (
               <code
                 className={`${isDark ? "bg-gray-800 text-gray-200" : "bg-gray-200 text-gray-900"} px-1 py-0.5 rounded`}
-                {...props}
+                {...rest}
               >
                 {children}
               </code>
             ) : (
               <pre
-                className={`${isDark ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"} p-3 rounded overflow-auto`}
+                className={`${isDark ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"} p-2 rounded overflow-auto`}
               >
-                <code className={className} {...props}>
+                <code className={className} {...rest}>
                   {children}
                 </code>
               </pre>
             );
           },
-          p: (props) => <p className="leading-relaxed" {...props} />,
+          p: (props) => (
+            <p className="leading-relaxed my-1 first:mt-0 last:mb-0" {...props} />
+          ),
           ul: (props) => (
-            <ul className="list-disc ml-6 space-y-1" {...props} />
+            <ul className="list-disc ml-6 space-y-0" {...props} />
           ),
           ol: (props) => (
-            <ol className="list-decimal ml-6 space-y-1" {...props} />
+            <ol className="list-decimal ml-6 space-y-0" {...props} />
+          ),
+          li: (props) => (
+            <li className="my-0 py-0 leading-relaxed" {...props} />
           ),
           blockquote: (props) => (
             <blockquote
@@ -224,13 +230,13 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
             />
           ),
           hr: () => (
-            <div className={`${isDark ? "border-gray-700" : "border-gray-300"} my-3 border-t`} />
+            <div className={`${isDark ? "border-gray-700" : "border-gray-300"} my-2 border-t`} />
           ),
           h1: props => <h1 className="text-xl font-bold" {...props} />,
           h2: props => <h2 className="text-lg font-semibold" {...props} />,
           h3: props => <h3 className="text-base font-semibold" {...props} />,
           table: props => (
-            <div className="overflow-x-auto my-2">
+            <div className="overflow-x-auto my-0.5">
               <table className="w-full text-sm" {...props} />
             </div>
           ),
@@ -292,7 +298,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         );
         if (firstText) return firstText.text as string;
       }
-    } catch (_) {
+    } catch {
       // not JSON, fall through
     }
     return raw;
@@ -444,7 +450,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
 
       {/* Messages */}
       <ScrollArea className="flex-1 p-4">
-        <div className="space-y-4">
+        <div className="space-y-2">
           {messages.length === 0 && (
             <div className="text-center py-8">
               <Bot className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -474,7 +480,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               )}
 
               <div
-                className={`max-w-[80%] rounded-lg p-3 ${
+                className={`max-w-[80%] rounded-lg p-2 ${
                   message.type === "user"
                     ? "bg-purple-600 text-white"
                     : isDark
@@ -483,14 +489,14 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                 }`}
               >
                 {/* Message body - render tool call UI if applicable */}
-                <div className="text-sm whitespace-pre-wrap">
+                <div className="text-sm">
                   {message.type === "ai" && message.responseType === "TOOL_CALL" ? (
                     <ToolCallView content={message.content} />
                   ) : (
                     renderMarkdown(extractTextFromContent(message.content))
                   )}
                 </div>
-                <div className="flex items-center justify-between mt-2">
+                <div className="flex items-center justify-between mt-1">
                   <span className="text-xs opacity-70">
                     {formatTime(message.timestamp)}
                   </span>
@@ -520,7 +526,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                 </AvatarFallback>
               </Avatar>
               <div
-                className={`rounded-lg p-3 ${isDark ? "bg-gray-700" : "bg-gray-100"}`}
+                className={`rounded-lg p-2 ${isDark ? "bg-gray-700" : "bg-gray-100"}`}
               >
                 <div className="flex space-x-1">
                   <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
@@ -642,7 +648,7 @@ const ToolCallView: React.FC<{ content: string }> = ({ content }) => {
         const single = toPair(parsed as ToolCall);
         if (single) return [single];
       }
-    } catch (_) {
+    } catch {
       // If parsing fails, fall back to raw content
     }
     return [];
