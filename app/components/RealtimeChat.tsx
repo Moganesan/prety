@@ -3,6 +3,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { ScrollArea } from "@/app/components/ui/scroll-area";
@@ -169,10 +171,81 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
 
     try {
       await sendSocketMessage(messageToSend);
-    } catch (error) {
+    } catch {
       setNewMessage(messageToSend); // Restore message on error
       setConnectionError("Failed to send message");
     }
+  };
+
+  // Full Markdown rendering via react-markdown + remark-gfm
+  const renderMarkdown = (text: string): React.ReactNode => {
+    return (
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          a: ({ node, ...props }) => (
+            <a
+              {...props}
+              target="_blank"
+              rel="noreferrer"
+              className="underline text-purple-300 hover:text-purple-200"
+            />
+          ),
+          code: ({ inline, className, children, ...props }) => {
+            const isInline = (inline as unknown as boolean) || !String(children).includes("\n");
+            return isInline ? (
+              <code
+                className={`${isDark ? "bg-gray-800 text-gray-200" : "bg-gray-200 text-gray-900"} px-1 py-0.5 rounded`}
+                {...props}
+              >
+                {children}
+              </code>
+            ) : (
+              <pre
+                className={`${isDark ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"} p-3 rounded overflow-auto`}
+              >
+                <code className={className} {...props}>
+                  {children}
+                </code>
+              </pre>
+            );
+          },
+          p: (props) => <p className="leading-relaxed" {...props} />,
+          ul: (props) => (
+            <ul className="list-disc ml-6 space-y-1" {...props} />
+          ),
+          ol: (props) => (
+            <ol className="list-decimal ml-6 space-y-1" {...props} />
+          ),
+          blockquote: (props) => (
+            <blockquote
+              className={`${isDark ? "border-l-4 border-gray-600 bg-gray-800/50" : "border-l-4 border-gray-300 bg-gray-100"} pl-3 py-1 my-2 rounded`}
+              {...props}
+            />
+          ),
+          hr: () => (
+            <div className={`${isDark ? "border-gray-700" : "border-gray-300"} my-3 border-t`} />
+          ),
+          h1: props => <h1 className="text-xl font-bold" {...props} />,
+          h2: props => <h2 className="text-lg font-semibold" {...props} />,
+          h3: props => <h3 className="text-base font-semibold" {...props} />,
+          table: props => (
+            <div className="overflow-x-auto my-2">
+              <table className="w-full text-sm" {...props} />
+            </div>
+          ),
+          th: props => (
+            <th
+              className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-2 py-1 text-left font-medium`}
+              {...props}
+            />
+          ),
+          td: props => <td className="px-2 align-top" {...props} />,
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    );
   };
 
   // Handle key press
@@ -411,11 +484,10 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               >
                 {/* Message body - render tool call UI if applicable */}
                 <div className="text-sm whitespace-pre-wrap">
-                  {message.type === "ai" &&
-                  message.responseType === "TOOL_CALL" ? (
+                  {message.type === "ai" && message.responseType === "TOOL_CALL" ? (
                     <ToolCallView content={message.content} />
                   ) : (
-                    extractTextFromContent(message.content)
+                    renderMarkdown(extractTextFromContent(message.content))
                   )}
                 </div>
                 <div className="flex items-center justify-between mt-2">
