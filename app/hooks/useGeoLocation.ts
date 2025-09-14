@@ -29,7 +29,8 @@ export const useGeoLocation = () => {
         console.error('Failed to fetch location:', err);
         setError(err instanceof Error ? err.message : 'Unknown error');
         // Set a fallback location to prevent the app from breaking
-        setLocation({ ip: '127.0.0.1', country: 'US' });
+        // Default to null country which will be treated as India (INR)
+        setLocation({ ip: '127.0.0.1', country: null });
       } finally {
         setIsLoading(false);
       }

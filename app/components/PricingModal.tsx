@@ -40,7 +40,7 @@ const PricingModal: React.FC<PricingModalProps> = ({
           <h3 className="mb-4 text-white text-[32px] md:text-[56px] font-medium">
             Pricing
           </h3>
-          {location?.country?.toLowerCase() === 'india' && (
+          {(!location?.country || location?.country?.toLowerCase() === 'india') && (
             <p className="text-white/70 text-sm mb-4">
               Prices shown in Indian Rupees (INR)
             </p>

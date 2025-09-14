@@ -58,9 +58,10 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Error fetching geolocation:", error);
     // Return a default location to prevent the app from breaking
+    // Default to null country which will be treated as India (INR)
     return NextResponse.json({
       ip: "127.0.0.1",
-      country: "US"
+      country: null
     });
   }
 }

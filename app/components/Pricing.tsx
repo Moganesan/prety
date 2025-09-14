@@ -25,7 +25,7 @@ export const pricingPlans: PricingPlan[] = [
   },
   {
     title: "Standard",
-    prices: { monthly: "$20 USD / month", yearly: "$17 USD / year" },
+    prices: { monthly: "$20 USD / month", yearly: "$17 USD / month" },
     features: [
       "100 credits per month",
       "10 projects",
@@ -37,7 +37,7 @@ export const pricingPlans: PricingPlan[] = [
   },
   {
     title: "Pro",
-    prices: { monthly: "$200 USD / month", yearly: "$167 USD / year" },
+    prices: { monthly: "$200 USD / month", yearly: "$167 USD / month" },
     features: [
       "1000 credits per month",
       "Unlimited projects",
@@ -57,7 +57,7 @@ export const PricingCard = ({
   plan: PricingPlan;
   idx: number;
   billingPeriod: BillingPeriod;
-  location?: { country?: string } | null;
+  location?: { country?: string | null } | null;
 }) => {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -82,6 +82,7 @@ export const PricingCard = ({
 
       console.log('Creating payment link with payload:', payload);
       console.log('User location:', location?.country, 'Currency:', currency);
+      console.log('Country is null/undefined:', !location?.country, 'Treating as India:', !location?.country || location?.country?.toLowerCase() === 'india');
       const { data } = await backendClient.post(
         `/payments/create-link`,
         payload
@@ -185,7 +186,7 @@ const Pricing = () => {
     <section id="pricing" className="w-screen px-6 md:px-8 max-w-7xl mx-auto flex flex-col items-center justify-center">
       <div className=" mx-auto py-[76px] px-[50px] text-center">
         <h3 className="mb-4 text-white text-[56px] font-medium">Pricing</h3>
-        {location?.country?.toLowerCase() === 'india' && (
+        {(!location?.country || location?.country?.toLowerCase() === 'india') && (
           <p className="text-white/70 text-sm mb-4">
             Prices shown in Indian Rupees (INR)
           </p>
