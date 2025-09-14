@@ -8,6 +8,8 @@ import {
   DialogDescription,
 } from "@/app/components/ui/dialog";
 import { pricingPlans, PricingCard, BillingPeriod } from "./Pricing";
+import { getLocationBasedPricing } from "@/app/lib/currency";
+import { useGeoLocation } from "@/app/hooks/useGeoLocation";
 
 interface PricingModalProps {
   open: boolean;
@@ -23,6 +25,9 @@ const PricingModal: React.FC<PricingModalProps> = ({
   description = "Choose the plan that fits your workflow.",
 }) => {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
+  const { location, isLoading: isLoadingLocation, error } = useGeoLocation();
+
+  const locationBasedPlans = getLocationBasedPricing(pricingPlans, location?.country);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -35,6 +40,16 @@ const PricingModal: React.FC<PricingModalProps> = ({
           <h3 className="mb-4 text-white text-[32px] md:text-[56px] font-medium">
             Pricing
           </h3>
+          {location?.country?.toLowerCase() === 'india' && (
+            <p className="text-white/70 text-sm mb-4">
+              Prices shown in Indian Rupees (INR)
+            </p>
+          )}
+          {error && (
+            <p className="text-yellow-500 text-sm mb-4">
+              Note: Using default pricing (location detection failed)
+            </p>
+          )}
 
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#00000024] p-1">
             <button
@@ -69,19 +84,25 @@ const PricingModal: React.FC<PricingModalProps> = ({
         </div>
 
         <div className="pricing grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 w-full mt-2 px-6 md:px-8 pb-12 items-stretch">
-          {pricingPlans.map((plan, idx) => (
-            <div
-              key={idx}
-              className="animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-300"
-              style={{ animationDelay: `${idx * 80}ms` }}
-            >
-              <PricingCard
-                plan={plan}
-                idx={idx}
-                billingPeriod={billingPeriod}
-              />
+          {isLoadingLocation ? (
+            <div className="col-span-full flex justify-center items-center py-8">
+              <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             </div>
-          ))}
+          ) : (
+            locationBasedPlans.map((plan, idx) => (
+              <div
+                key={idx}
+                className="animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-300"
+                style={{ animationDelay: `${idx * 80}ms` }}
+              >
+                <PricingCard
+                  plan={plan}
+                  idx={idx}
+                  billingPeriod={billingPeriod}
+                />
+              </div>
+            ))
+          )}
         </div>
       </DialogContent>
     </Dialog>

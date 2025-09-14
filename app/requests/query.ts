@@ -163,6 +163,15 @@ const GET_MY_PROJECTS_PAGINATED_QUERY = `
   }
 `;
 
+const GET_GEO_LOCATION_QUERY = `
+  query GetLocation($ip: String!) {
+    getLocation(ip: $ip) {
+      ip
+      country
+    }
+  }
+`;
+
 export const getUser = async () => {
   const response = await client.post("", {
     query: GET_USER_QUERY,
@@ -264,6 +273,17 @@ export const getMyProjectsPaginated = async ({ skip, take }: { skip: number; tak
     variables: {
       skip: skip,
       take: take,
+    },
+  });
+
+  return response.data;
+};
+
+export const getGeoLocation = async (ip: string) => {
+  const response = await client.post("", {
+    query: GET_GEO_LOCATION_QUERY,
+    variables: {
+      ip: ip,
     },
   });
 

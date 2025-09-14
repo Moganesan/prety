@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import TertiaryButton from "./buttons/tertiary-button";
 import { backendClient } from "@/app/requests/axios";
 import axios from "axios";
+import { getLocationBasedPricing } from "@/app/lib/currency";
+import { useGeoLocation } from "@/app/hooks/useGeoLocation";
 
 // Strong typing for pricing plans with support for billing periods
 export type BillingPeriod = "monthly" | "yearly";
@@ -163,11 +165,24 @@ export const PricingCard = ({
 
 const Pricing = () => {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
+  const { location, isLoading: isLoadingLocation, error } = useGeoLocation();
+
+  const locationBasedPlans = getLocationBasedPricing(pricingPlans, location?.country);
 
   return (
     <section id="pricing" className="w-screen px-6 md:px-8 max-w-7xl mx-auto flex flex-col items-center justify-center">
       <div className=" mx-auto py-[76px] px-[50px] text-center">
         <h3 className="mb-4 text-white text-[56px] font-medium">Pricing</h3>
+        {location?.country?.toLowerCase() === 'india' && (
+          <p className="text-white/70 text-sm mb-4">
+            Prices shown in Indian Rupees (INR)
+          </p>
+        )}
+        {error && (
+          <p className="text-yellow-500 text-sm mb-4">
+            Note: Using default pricing (location detection failed)
+          </p>
+        )}
 
         <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#00000024] p-1">
           <button
@@ -197,14 +212,20 @@ const Pricing = () => {
         </p>
       </div>
       <div className="pricing flex flex-col md:flex-row gap-6 md:gap-8 max-w-7xl w-full items-stretch">
-        {pricingPlans.map((plan, idx) => (
-          <PricingCard
-            key={idx}
-            plan={plan}
-            idx={idx}
-            billingPeriod={billingPeriod}
-          />
-        ))}
+        {isLoadingLocation ? (
+          <div className="flex justify-center items-center w-full py-8">
+            <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          </div>
+        ) : (
+          locationBasedPlans.map((plan, idx) => (
+            <PricingCard
+              key={idx}
+              plan={plan}
+              idx={idx}
+              billingPeriod={billingPeriod}
+            />
+          ))
+        )}
       </div>
     </section>
   );

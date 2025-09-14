@@ -684,14 +684,10 @@ const Project = () => {
       const maxWidth = 1000;
 
       if (newWidth >= minWidth && newWidth <= maxWidth) {
-        const currentWidth = sidebarWidth;
-        const diff = newWidth - currentWidth;
-        const speedFactor = 0.2;
-
-        setSidebarWidth(currentWidth + diff * speedFactor);
+        setSidebarWidth(newWidth);
       }
     },
-    [isResizing, sidebarWidth]
+    [isResizing]
   );
 
   // Resize handlers for explorer
@@ -1003,6 +999,24 @@ const Project = () => {
           </div>
 
           <div className="flex items-center space-x-2">
+            {/* Credit Balance */}
+            {user?.creditBalance !== undefined && (
+              <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg border ${
+                isDark 
+                  ? "bg-gray-800/50 border-gray-700 hover:bg-gray-800/70" 
+                  : "bg-gray-100/50 border-gray-200 hover:bg-gray-100/70"
+              } transition-colors duration-200`}>
+                <div className="flex items-center space-x-1.5">
+                  <div className="w-2 h-2 bg-gradient-to-r from-lovable-purple to-lovable-pink rounded-full"></div>
+                  <div className={`text-xs font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
+                    Credits
+                  </div>
+                </div>
+                <div className={`text-sm font-bold ${isDark ? "text-white" : "text-gray-900"}`}>
+                  {user.creditBalance.toFixed(1)}
+                </div>
+              </div>
+            )}
             <div
               className="w-px h-6 mx-2"
               style={{ background: isDark ? "#23242d" : "#23242d" }}
@@ -1147,6 +1161,7 @@ const Project = () => {
                     width: sidebarWidth,
                     minWidth: 250,
                     maxWidth: 1000,
+                    transition: isResizing ? 'none' : 'width 0.1s ease-out',
                   }}
                 >
                   <RealtimeChat
@@ -1334,6 +1349,7 @@ const Project = () => {
                     width: explorerWidth,
                     minWidth: 150,
                     maxWidth: 250,
+                    transition: isExplorerResizing ? 'none' : 'width 0.1s ease-out',
                   }}
                 >
                   <FileExplorer
@@ -1366,7 +1382,12 @@ const Project = () => {
                 />
 
                 {/* Code Editor */}
-                <div className="flex-1">
+                <div 
+                  className="flex-1"
+                  style={{
+                    transition: (isExplorerResizing || isPreviewResizing) ? 'none' : 'all 0.1s ease-out',
+                  }}
+                >
                   <CodeEditor
                     selectedFile={getFileWithContent}
                     onSaveFile={handleSaveFile}
@@ -1393,6 +1414,7 @@ const Project = () => {
                     width: previewWidth,
                     minWidth: 300,
                     maxWidth: 800,
+                    transition: isPreviewResizing ? 'none' : 'width 0.1s ease-out',
                   }}
                 >
                   <div
