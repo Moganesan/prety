@@ -99,6 +99,7 @@ const PricingModal: React.FC<PricingModalProps> = ({
                   plan={plan}
                   idx={idx}
                   billingPeriod={billingPeriod}
+                  location={location}
                 />
               </div>
             ))

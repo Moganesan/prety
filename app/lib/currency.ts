@@ -25,6 +25,10 @@ export const formatPrice = (amount: number, currency: 'USD' | 'INR'): string => 
   return `$${amount}`;
 };
 
+export const getCurrencyFromLocation = (country?: string): 'USD' | 'INR' => {
+  return country?.toLowerCase() === 'india' ? 'INR' : 'USD';
+};
+
 export const getLocationBasedPricing = (plans: PricingPlan[], country?: string): PricingPlan[] => {
   const isIndia = country?.toLowerCase() === 'india';
   

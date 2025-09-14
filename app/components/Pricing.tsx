@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import TertiaryButton from "./buttons/tertiary-button";
 import { backendClient } from "@/app/requests/axios";
 import axios from "axios";
-import { getLocationBasedPricing } from "@/app/lib/currency";
+import { getLocationBasedPricing, getCurrencyFromLocation } from "@/app/lib/currency";
 import { useGeoLocation } from "@/app/hooks/useGeoLocation";
 
 // Strong typing for pricing plans with support for billing periods
@@ -52,10 +52,12 @@ export const PricingCard = ({
   plan,
   idx,
   billingPeriod,
+  location,
 }: {
   plan: PricingPlan;
   idx: number;
   billingPeriod: BillingPeriod;
+  location?: { country?: string } | null;
 }) => {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -69,18 +71,28 @@ export const PricingCard = ({
 
     try {
       setIsLoading(true);
+      const currency = getCurrencyFromLocation(location?.country);
+      
+      // Payment link payload - backend should handle currency conversion
       const payload = {
-        plan: plan.title.toUpperCase(),
+        plan: plan.title.toUpperCase(), // "STANDARD", "PRO", etc.
         period: billingPeriod === "monthly" ? "MONTHLY" : "YEARLY",
-      } as { plan: string; period: "MONTHLY" | "YEARLY" };
+        currency: currency, // "USD" or "INR" based on user location
+      } as { plan: string; period: "MONTHLY" | "YEARLY"; currency: string };
 
+      console.log('Creating payment link with payload:', payload);
+      console.log('User location:', location?.country, 'Currency:', currency);
       const { data } = await backendClient.post(
         `/payments/create-link`,
         payload
       );
       const shortUrl = data?.shortUrl || data?.data?.shortUrl;
       if (shortUrl) {
+        console.log('Payment link created successfully:', shortUrl);
         window.location.href = shortUrl;
+      } else {
+        console.error('No payment URL received from server:', data);
+        throw new Error('Failed to create payment link - no URL received');
       }
     } catch (err) {
       console.error("Failed to create payment link", err);
@@ -223,6 +235,7 @@ const Pricing = () => {
               plan={plan}
               idx={idx}
               billingPeriod={billingPeriod}
+              location={location}
             />
           ))
         )}
