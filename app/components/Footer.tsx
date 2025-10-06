@@ -1,105 +1,70 @@
-import React from "react";
 import Image from "next/image";
-
-const footerLinks = [
-  ["Company", "About"],
-  ["Legal", "Privacy", "Terms", "Refund Policy"],
-];
+import Link from "next/link";
 
 const Footer = () => {
   return (
-    <footer className="w-screen mt-20 bg-black border-white/15 border-t-1 text-white">
-      <div className="max-w-7xl mx-auto px-8 pt-10 pb-4 flex flex-col min-h-[350px] justify-between h-full">
-        <div className="flex flex-col md:flex-row justify-between w-full gap-8 ">
-          {/* Logo and socials */}
-          <div className="flex flex-row md:flex-col justify-between">
-            <div className="flex flex-col gap-8 min-w-[200px]">
-              <div className="flex items-center gap-3">
-                <Image
-                  src="/logo.png"
-                  alt="Logo"
-                  width={40}
-                  height={40}
-                  className="rounded-lg"
-                />
-                <span className="text-lg font-medium">Pretty AI</span>
-              </div>
-              {/* Contact details under logo removed for consistency */}
-            </div>
-            {/* Social icons (commented out)
-            <div className="flex items-center gap-2 md:gap-8 md:mt-12 md:mb-2">
-              <a href="#" aria-label="X">
-                <Image src="/icons/x-logo.svg" alt="X" width={28} height={28} />
-              </a>
-              <a href="#" aria-label="Instagram">
-                <Image
-                  src="/icons/instagram-logo.svg"
-                  alt="Instagram"
-                  width={28}
-                  height={28}
-                />
-              </a>
-              <a href="#" aria-label="YouTube">
-                <Image
-                  src="/icons/youtube-logo.svg"
-                  alt="YouTube"
-                  width={28}
-                  height={28}
-                />
-              </a>
-            </div>
-            */}
+    <footer className="bg-linear-to-b  from-transparent from-25% to-purple-800 text-white py-12">
+      <div className="container mx-auto px-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="space-y-4 ">
+            <Image
+              src="/logo.png"
+              alt="Logo"
+              width={80}
+              height={40}
+              className="mb-4"
+            />
+
+            <p className="text-purple-200">
+              Building the future of AI-powered experiences
+            </p>
           </div>
 
-          {/* Footer links */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 md:gap-8 justify-items-start">
-            {footerLinks.map((col, idx) => (
-              <ul key={idx} className="flex flex-col gap-3 min-w-[120px]">
-                <li>
-                  <span className="font-medium text-[14px] mb-1 text-white">
-                    {col[0]}
-                  </span>
-                </li>
-                {col.slice(1).map((item, i) => (
-                  <li key={i}>
-                    <a
-                      href={
-                        item === "About"
-                          ? "/about"
-                          : item === "Terms"
-                          ? "/terms"
-                          : item === "Privacy"
-                          ? "/privacy"
-                          : item === "Refund Policy"
-                          ? "/refund"
-                          : "#"
-                      }
-                      className="hover:underline text-white/50 text-sm font-normal"
-                    >
-                      {item}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ))}
-          </div>
-
-          {/* Contact - right side */}
-          <div className="min-w-[220px]">
-            <ul className="flex flex-col gap-3">
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Product</h3>
+            <ul className="space-y-2 text-purple-200">
               <li>
-                <span className="font-medium text-[14px] mb-1 text-white">Contact us</span>
+                <Link href="#features">Features</Link>
               </li>
               <li>
-                <a href="mailto:contact@prettyai.dev" className="hover:underline text-white/50 text-sm font-normal">
-                  contact@prettyai.dev
-                </a>
+                <Link href="#pricing">Pricing</Link>
               </li>
-              <li className="text-white/50 text-sm font-normal">
-                ph: <a href="tel:+919677645152" className="hover:underline">+91 9677645152</a>
+              <li>
+                <Link href="#cli">CLI</Link>
               </li>
             </ul>
           </div>
+
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Company</h3>
+            <ul className="space-y-2 text-purple-200">
+              <li>
+                <Link href="/about">About</Link>
+              </li>
+              <li>
+                <Link href="/blog">Blog</Link>
+              </li>
+              <li>
+                <Link href="/careers">Careers</Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Legal</h3>
+            <ul className="space-y-2 text-purple-200">
+              <li>
+                <Link href="/privacy">Privacy Policy</Link>
+              </li>
+              <li>
+                <Link href="/terms">Terms of Service</Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="border-t border-purple-800 mt-8 pt-8 text-center text-purple-200">
+          <p>© {new Date().getFullYear()} Pretty AI. All rights reserved.</p>
         </div>
       </div>
     </footer>

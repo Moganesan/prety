@@ -1,40 +1,23 @@
-"use client";
-import { useQuery } from "@tanstack/react-query";
-import Header from "@/app/components/Header";
-import HeroSection from "@/app/components/Hero";
-import Features from "@/app/components/Features";
-import { getUser } from "./requests/query";
-import Bento from "./components/Bento";
-import Pricing from "./components/Pricing";
-import FAQ from "./components/FAQ";
-import CTA from "./components/CTA";
-import Footer from "./components/Footer";
-import PreviousProjects from "./components/PreviousProjects";
+import HeroSection from "@/app/components/sections/HeroSection";
+import Features from "@/app/components/sections/Features";
+import PaymentSection from "@/app/components/sections/PaymentSection";
+import PrettyCLISection from "@/app/components/sections/PrettyCLISection";
+import WhoForPretty from "@/app/components/sections/WhoForPretty";
+import CTASection from "@/app/components/sections/CTASection";
+import WhyChoosePretty from "@/app/components/sections/WhyChoosePretty";
+import StepsSection from "@/app/components/sections/StepsSection";
 
 export default function Home() {
-  const {
-    data: user,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["user"],
-    queryFn: getUser,
-  });
-
   return (
-    <div className="min-h-screen relative overflow-hidden bg-black text-white">
-      {/* Content */}
-      <div className="relative z-10">
-        <Header />
-        <HeroSection />
-        <PreviousProjects />
-        {/* <Bento /> */}
-        {/* <Features /> */}
-        <Pricing />
-        <FAQ />
-        <CTA />
-        <Footer />
-      </div>
-    </div>
+    <main>
+      <HeroSection />
+      <StepsSection />
+      <Features />
+      <PaymentSection />
+      <PrettyCLISection />
+      <WhyChoosePretty />
+      <WhoForPretty />
+      <CTASection />
+    </main>
   );
 }
