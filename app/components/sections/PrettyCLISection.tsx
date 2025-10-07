@@ -21,11 +21,12 @@ function PrettyCLISection() {
         </p>
 
         <div className="p-3 rounded-3xl border drop-blur my-8 bg-linear-to-b  from-purple-500 from-25% to-purple-800">
-          <Image
-            src="/cli-image.png"
-            alt="pretty-cli"
-            width={1000}
-            height={1000}
+          <video
+            src="/pretty_cli_demo.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
             className="rounded-2xl w-[46rem]"
           />
         </div>

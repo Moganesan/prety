@@ -11,9 +11,12 @@ function StepsSection() {
       description:
         'Tell our AI what you want to build. For example: "I need a project management tool with tasks, teams, and a client dashboard."',
       content: (
-        <img
-          src="/dashboard-img.jpeg"
-          alt="Dashboard"
+        <video
+          src="/pretty_landing_demo1.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
           className="object-cover object-center h-full w-full rounded-xl m-8"
         />
       ),
@@ -24,9 +27,12 @@ function StepsSection() {
       description:
         "Our design agent instantly generates a beautiful, responsive frontend based on modern design principles.",
       content: (
-        <img
-          src="/cli-image.png"
-          alt="Dashboard"
+        <video
+          src="/pretty_landing_demo2.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
           className="object-cover object-center h-full w-full rounded-xl m-8"
         />
       ),
@@ -50,9 +56,12 @@ function StepsSection() {
       description:
         'Review your app in a live preview environment. Ask for changes like, "Change the color scheme to dark mode" or "Add a file upload field."',
       content: (
-        <img
-          src="/cli-image.png"
-          alt="Dashboard"
+        <video
+          src="/pretty_ai_landing_demo_step4.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
           className="object-cover object-center h-full w-full rounded-xl m-8"
         />
       ),
@@ -63,11 +72,14 @@ function StepsSection() {
       description:
         "Launch on a custom domain with enterprise-grade, auto-scaling infrastructure ready to handle one user or one million.",
       content: (
-        <img
-          src="/dashboard-img.jpeg"
-          alt="Dashboard"
-          className="object-cover object-center h-full w-full rounded-xl m-8"
-        />
+        <video
+        src="/pretty_landing_step5.mp4"
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="object-cover object-center h-full w-full rounded-xl m-8"
+      />
       ),
     },
   ];
