@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { NavigationBar } from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
+import ConditionalLayout from "@/app/components/ConditionalLayout";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,10 +32,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body         className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-      <NavigationBar />
-        <Providers>{children}</Providers>
-        <Footer />
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <ConditionalLayout>
+          <Providers>{children}</Providers>
+        </ConditionalLayout>
       </body>
     </html>
   );

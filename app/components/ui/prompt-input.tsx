@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCreateProject } from "@/app/hooks/useProject";
 
 // --- SVG Icon Components ---
 // Using inline SVGs to keep everything in one file.
@@ -68,7 +70,9 @@ const ArrowUpIcon = ({ className = "w-6 h-6" }) => (
 // --- Main App Component ---
 
 export default function PromptInput() {
-  const [inputValue, setInputValue] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const createProjectMutation = useCreateProject();
+  const router = useRouter();
 
   // --- Event Handlers for buttons ---
   // For now, they just log to the console.
@@ -85,11 +89,24 @@ export default function PromptInput() {
     // You could integrate a speech-to-text API here.
   };
 
-  const handleSubmit = () => {
-    if (inputValue.trim()) {
-      console.log("Submitting:", inputValue);
-      // Here you would typically send the data to a server or API.
-      setInputValue(""); // Clear the input after submit
+  const handleCreateProject = async () => {
+    if (!prompt.trim()) return;
+
+    try {
+      const result = await createProjectMutation.mutateAsync(prompt);
+      const projectId = result.data.createProject.project.id;
+      
+      // Navigate to the project page with the project ID
+      router.push(`/project?id=${projectId}`);
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      // You might want to show a toast notification here
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !createProjectMutation.isPending) {
+      handleCreateProject();
     }
   };
 
@@ -97,11 +114,13 @@ export default function PromptInput() {
     <div className="bg-[#1a1a1a] rounded-3xl p-6 flex flex-col min-h-[140px] shadow-lg">
       {/* Text area for user input */}
       <textarea
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        onKeyPress={handleKeyPress}
         placeholder="Ask Pretty to create a web app"
         className="flex-grow bg-transparent text-gray-200 text-lg placeholder-gray-400 border-none focus:outline-none resize-none w-full"
         rows="3"
+        disabled={createProjectMutation.isPending}
       />
 
       {/* Bottom controls container */}
@@ -132,8 +151,8 @@ export default function PromptInput() {
             <MicIcon className="w-5 h-5" />
           </button>
           <button
-            onClick={handleSubmit}
-            disabled={!inputValue.trim()}
+            onClick={handleCreateProject}
+            disabled={!prompt.trim() || createProjectMutation.isPending}
             className="p-2 rounded-full bg-gray-200 text-gray-800 hover:bg-white disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200"
             aria-label="Submit message">
             <ArrowUpIcon className="w-5 h-5" />
