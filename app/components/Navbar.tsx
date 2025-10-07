@@ -37,7 +37,7 @@ export function NavigationBar() {
         <NavbarLogo />
         <NavItems items={navItems} />
         <div className="flex items-center gap-4">
-          <NavbarButton href="#" variant="secondary">Login</NavbarButton>
+          {/* <NavbarButton href="/login" variant="secondary">Login</NavbarButton> */}
           <NavbarButton href="#" variant="primary" className={"rounded-4xl"}>
             Get Started
           </NavbarButton>
@@ -69,13 +69,14 @@ export function NavigationBar() {
             </a>
           ))}
           <div className="flex w-full flex-col gap-4">
-            <NavbarButton
+            {/* <NavbarButton
+              href="/login"
               onClick={() => setIsMobileMenuOpen(false)}
               variant="primary"
               className="w-full"
             >
               Login
-            </NavbarButton>
+            </NavbarButton> */}
             <NavbarButton
               onClick={() => setIsMobileMenuOpen(false)}
               variant="primary"
