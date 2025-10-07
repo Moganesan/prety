@@ -200,32 +200,52 @@ function StepsSection() {
             <div className="absolute bottom-10 left-0 right-0 z-20 px-4 mx-5">
               {/* Step labels */}
               <div className="hidden md:flex justify-around w-full mb-6">
-                {content.map((step) => (
-                  <div
-                    key={step.id}
-                    className={`transition-all duration-500 ${
-                      currentStep === step.id ? "opacity-100" : "opacity-20"
-                    }`}>
-                    <div className="text-xs font-medium whitespace-nowrap text-white">
-                      Step {step.id}
+                {content.map((step) => {
+                  const stepNames = [
+                    { name: "💭 Describe", emoji: "💭" },
+                    { name: "🎨 Design", emoji: "🎨" },
+                    { name: "⚙️ Backend", emoji: "⚙️" },
+                    { name: "🔄 Iterate", emoji: "🔄" },
+                    { name: "🚀 Deploy", emoji: "🚀" }
+                  ];
+                  const stepInfo = stepNames[step.id - 1];
+                  return (
+                    <div
+                      key={step.id}
+                      className={`transition-all duration-500 ${
+                        currentStep === step.id ? "opacity-100" : "opacity-20"
+                      }`}>
+                      <div className="text-sm font-medium whitespace-nowrap text-white">
+                        {stepInfo.name}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Mobile single label */}
               <div className="md:hidden relative w-full mb-6 h-6">
-                {content.map((step) => (
-                  <div
-                    key={step.id}
-                    className={`absolute left-1/2 -translate-x-1/2 transition-all duration-500 ${
-                      currentStep === step.id ? "opacity-100" : "opacity-0"
-                    }`}>
-                    <div className="text-xs font-medium whitespace-nowrap text-white">
-                      Step {step.id}
+                {content.map((step) => {
+                  const stepNames = [
+                    { name: "💭 Describe", emoji: "💭" },
+                    { name: "🎨 Design", emoji: "🎨" },
+                    { name: "⚙️ Backend", emoji: "⚙️" },
+                    { name: "🔄 Iterate", emoji: "🔄" },
+                    { name: "🚀 Deploy", emoji: "🚀" }
+                  ];
+                  const stepInfo = stepNames[step.id - 1];
+                  return (
+                    <div
+                      key={step.id}
+                      className={`absolute left-1/2 -translate-x-1/2 transition-all duration-500 ${
+                        currentStep === step.id ? "opacity-100" : "opacity-0"
+                      }`}>
+                      <div className="text-sm font-medium whitespace-nowrap text-white">
+                        {stepInfo.name}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Progress line */}
