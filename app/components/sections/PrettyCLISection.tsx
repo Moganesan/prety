@@ -22,7 +22,7 @@ function PrettyCLISection() {
 
         <div className="p-3 rounded-3xl border drop-blur my-8 bg-linear-to-b  from-purple-500 from-25% to-purple-800">
           <video
-            src="/pretty_cli_demo.mp4"
+            src="/Pretty_cli_demo.mp4"
             autoPlay
             loop
             muted
