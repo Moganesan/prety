@@ -1,7 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { NavigationBar } from "@/app/components/Navbar";
-import Footer from "@/app/components/Footer";
 import ConditionalLayout from "@/app/components/ConditionalLayout";
 
 const geistSans = Geist({

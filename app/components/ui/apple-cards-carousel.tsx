@@ -11,20 +11,23 @@ import {
   IconArrowNarrowRight,
   IconX,
 } from "@tabler/icons-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/app/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { useOutsideClick } from "@/hooks/use-outside-click";
+import { useOutsideClick } from "@/app/hooks/use-outside-click";
 
 export const CarouselContext = createContext({
-  onCardClose: () => {},
+  onCardClose: (index: number) => {},
   currentIndex: 0,
 });
 
 export const Carousel = ({
   items,
   initialScroll = 0
+}: {
+  items: Array<{ id: string; title: string; description: string; image: string; link: string; category?: string; content?: React.ReactNode; src?: string }>;
+  initialScroll?: number;
 }) => {
-  const carouselRef = React.useRef(null);
+  const carouselRef = React.useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = React.useState(false);
   const [canScrollRight, setCanScrollRight] = React.useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -56,7 +59,7 @@ export const Carousel = ({
     }
   };
 
-  const handleCardClose = (index) => {
+  const handleCardClose = (index: number) => {
     if (carouselRef.current) {
       const cardWidth = isMobile() ? 230 : 384; // (md:w-96)
       const gap = isMobile() ? 4 : 8;
@@ -109,13 +112,26 @@ export const Carousel = ({
                     duration: 0.5,
                     delay: 0.2 * index,
                     ease: "easeOut",
-                    once: true,
                   },
                 }}
                 key={"card" + index}
                 className="rounded-3xl last:pr-[5%] md:last:pr-[33%]"
               >
-                {item}
+                <div className="bg-white rounded-3xl p-6 shadow-lg">
+                  <img 
+                    src={item.image} 
+                    alt={item.title}
+                    className="w-full h-48 object-cover rounded-2xl mb-4"
+                  />
+                  <h3 className="text-xl font-semibold mb-2">{item.title}</h3>
+                  <p className="text-gray-600 mb-4">{item.description}</p>
+                  <a 
+                    href={item.link}
+                    className="text-blue-600 hover:text-blue-800 font-medium"
+                  >
+                    Learn more →
+                  </a>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -145,13 +161,17 @@ export const Card = ({
   card,
   index,
   layout = false
+}: {
+  card: { id: string; title: string; description: string; image: string; link: string; category?: string; content?: React.ReactNode; src?: string };
+  index: number;
+  layout?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { onCardClose, currentIndex } = useContext(CarouselContext);
 
   useEffect(() => {
-    function onKeyDown(event) {
+    function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         handleClose();
       }
@@ -167,7 +187,7 @@ export const Card = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  useOutsideClick(containerRef, () => handleClose());
+  useOutsideClick(containerRef as React.RefObject<HTMLElement>, () => handleClose());
 
   const handleOpen = () => {
     setOpen(true);
@@ -234,7 +254,7 @@ export const Card = ({
           </motion.p>
         </div>
         <BlurImage
-          src={card.src}
+          src={card.src || card.image}
           alt={card.title}
           fill
           className="absolute inset-0 z-10 object-cover" />
@@ -250,6 +270,13 @@ export const BlurImage = ({
   className,
   alt,
   ...rest
+}: {
+  height?: number;
+  width?: number;
+  src: string;
+  className?: string;
+  alt?: string;
+  [key: string]: unknown;
 }) => {
   const [isLoading, setLoading] = useState(true);
   return (
@@ -265,7 +292,6 @@ export const BlurImage = ({
       height={height}
       loading="lazy"
       decoding="async"
-      blurDataURL={typeof src === "string" ? src : undefined}
       alt={alt ? alt : "Background of a beautiful view"}
       {...rest} />
   );

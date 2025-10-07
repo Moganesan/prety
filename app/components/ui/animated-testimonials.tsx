@@ -7,6 +7,9 @@ import { useEffect, useState } from "react";
 export const AnimatedTestimonials = ({
   testimonials,
   autoplay = false
+}: {
+  testimonials: Array<{ name: string; quote: string; img: string; designation?: string }>;
+  autoplay?: boolean;
 }) => {
   const [active, setActive] = useState(0);
 
@@ -18,7 +21,7 @@ export const AnimatedTestimonials = ({
     setActive((prev) => (prev - 1 + testimonials.length) % testimonials.length);
   };
 
-  const isActive = (index) => {
+  const isActive = (index: number) => {
     return index === active;
   };
 
@@ -41,7 +44,7 @@ export const AnimatedTestimonials = ({
             <AnimatePresence>
               {testimonials.map((testimonial, index) => (
                 <motion.div
-                  key={testimonial.src}
+                  key={testimonial.img}
                   initial={{
                     opacity: 0,
                     scale: 0.9,
@@ -70,7 +73,7 @@ export const AnimatedTestimonials = ({
                   }}
                   className="absolute inset-0 origin-bottom">
                   <img
-                    src={testimonial.src}
+                    src={testimonial.img}
                     alt={testimonial.name}
                     width={500}
                     height={500}

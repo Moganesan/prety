@@ -70,14 +70,14 @@ export function NavigationBar() {
           ))}
           <div className="flex w-full flex-col gap-4">
             <NavbarButton
-              onClick={() => setIsMobileMenuOpen(false)}
+              href="#"
               variant="primary"
               className="w-full"
             >
               Login
             </NavbarButton>
             <NavbarButton
-              onClick={() => setIsMobileMenuOpen(false)}
+              href="#"
               variant="primary"
               className="w-full"
             >
@@ -89,3 +89,6 @@ export function NavigationBar() {
     </Navbar>
   );
 }
+
+// Default export for compatibility
+export default NavigationBar;

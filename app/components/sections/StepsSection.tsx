@@ -80,14 +80,14 @@ function StepsSection() {
     const handleScroll = () => {
       if (!containerRef.current) return;
 
-      const lenis = window.lenis;
+      const lenis = (window as { lenis?: { scroll: number } }).lenis;
       const scrollTop = lenis ? lenis.scroll : window.pageYOffset;
 
       const windowHeight = window.innerHeight;
       const { offsetTop: containerTop, offsetHeight: containerHeight } =
         containerRef.current;
 
-      let rawScroll = scrollTop - containerTop;
+      const rawScroll = scrollTop - containerTop;
       const maxScroll = containerHeight - windowHeight;
       const clampedScroll = Math.max(0, Math.min(rawScroll, maxScroll));
 
@@ -98,7 +98,7 @@ function StepsSection() {
       setScrollProgress(progress);
     };
 
-    const lenis = window.lenis;
+    const lenis = (window as { lenis?: { on: (event: string, handler: () => void) => void; off: (event: string, handler: () => void) => void } }).lenis;
     if (lenis) {
       lenis.on("scroll", handleScroll);
     } else {
@@ -131,7 +131,7 @@ function StepsSection() {
         </h1>
         <p className="max-w-[38rem] text-center text-gray-300">
           Stop hustling with code, frameworks, and servers. Prettyai handles the
-          entire stack. You focus on your vision; we'll handle the rest
+          entire stack. You focus on your vision; we&apos;ll handle the rest
         </p>
       </div>
 

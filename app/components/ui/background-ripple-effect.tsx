@@ -6,10 +6,14 @@ export const BackgroundRippleEffect = ({
   rows = 18,
   cols = 33,
   cellSize = 56,
+}: {
+  rows?: number;
+  cols?: number;
+  cellSize?: number;
 }) => {
-  const [clickedCell, setClickedCell] = useState(null);
+  const [clickedCell, setClickedCell] = useState<{ row: number; col: number } | null>(null);
   const [rippleKey, setRippleKey] = useState(0);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   return (
     <div
@@ -51,13 +55,23 @@ const DivGrid = ({
   clickedCell = null,
   onCellClick = () => {},
   interactive = true,
+}: {
+  className?: string;
+  rows?: number;
+  cols?: number;
+  cellSize?: number;
+  borderColor?: string;
+  fillColor?: string;
+  clickedCell?: { row: number; col: number } | null;
+  onCellClick?: (row: number, col: number) => void;
+  interactive?: boolean;
 }) => {
   const cells = useMemo(
     () => Array.from({ length: rows * cols }, (_, idx) => idx),
     [rows, cols]
   );
 
-  const gridStyle = {
+  const gridStyle: React.CSSProperties = {
     display: "grid",
     gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
     gridTemplateRows: `repeat(${rows}, ${cellSize}px)`,
@@ -77,11 +91,11 @@ const DivGrid = ({
         const delay = clickedCell ? Math.max(0, distance * 55) : 0; // ms
         const duration = 200 + distance * 80; // ms
 
-        const style = clickedCell
+        const style: React.CSSProperties = clickedCell
           ? {
               "--delay": `${delay}ms`,
               "--duration": `${duration}ms`,
-            }
+            } as React.CSSProperties
           : {};
 
         return (

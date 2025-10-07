@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/app/lib/utils";
 
@@ -11,7 +11,7 @@ export const Tabs = ({
   contentClassName,
   activeTabIndex = 0,
 }: {
-  tabs: any[];
+  tabs: Array<{ title: string; value: string; content: React.ReactNode }>;
   containerClassName?: string;
   activeTabClassName?: string;
   tabClassName?: string;
@@ -89,7 +89,6 @@ export const Tabs = ({
       </div>
       <FadeInDiv
         tabs={tabs}
-        active={active}
         key={active.value}
         hovering={hovering}
         className={cn("mt-16", contentClassName)}
@@ -98,8 +97,8 @@ export const Tabs = ({
   );
 };
 
-export const FadeInDiv = ({ className, tabs, hovering }: { className?: string; tabs: any[]; hovering?: boolean }) => {
-  const isActive = (tab: any) => {
+export const FadeInDiv = ({ className, tabs, hovering }: { className?: string; tabs: Array<{ title: string; value: string; content: React.ReactNode }>; hovering?: boolean }) => {
+  const isActive = (tab: { title: string; value: string; content: React.ReactNode }) => {
     return tab.value === tabs[0].value;
   };
   return (
@@ -125,3 +124,54 @@ export const FadeInDiv = ({ className, tabs, hovering }: { className?: string; t
     </div>
   );
 };
+
+// Radix UI compatible components for login page
+export const TabsList = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
+      className
+    )}
+    {...props}
+  />
+));
+TabsList.displayName = "TabsList";
+
+export const TabsTrigger = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    value: string;
+  }
+>(({ className, ...props }, ref) => (
+  <button
+    ref={ref}
+    className={cn(
+      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
+      className
+    )}
+    data-state="active"
+    {...props}
+  />
+));
+TabsTrigger.displayName = "TabsTrigger";
+
+export const TabsContent = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement> & {
+    value: string;
+  }
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      className
+    )}
+    {...props}
+  />
+));
+TabsContent.displayName = "TabsContent";

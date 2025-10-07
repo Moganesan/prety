@@ -18,7 +18,7 @@ export const Navbar = ({
   children: React.ReactNode;
   className?: string;
 }) => {
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -40,7 +40,7 @@ export const Navbar = ({
       className={cn("sticky inset-x-0 top-0 z-40 w-full", className)}>
       {React.Children.map(children, (child) =>
         React.isValidElement(child)
-          ? React.cloneElement(child, { visible })
+          ? React.cloneElement(child, { visible } as Record<string, unknown>)
           : child)}
     </motion.div>
   );
@@ -90,9 +90,9 @@ export const NavItems = ({
 }: {
   items: { name: string; link: string }[];
   className?: string;
-  onItemClick?: () => void;
+  onItemClick?: (item: { name: string; link: string }, idx: number) => void;
 }) => {
-  const [hovered, setHovered] = useState(null);
+  const [hovered, setHovered] = useState<number | null>(null);
 
   return (
     <motion.div
@@ -104,7 +104,7 @@ export const NavItems = ({
       {items.map((item, idx) => (
         <a
           onMouseEnter={() => setHovered(idx)}
-          onClick={onItemClick}
+          onClick={() => onItemClick?.(item, idx)}
           className="relative px-4 py-2 text-neutral-600 dark:text-neutral-300"
           key={`link-${idx}`}
           href={item.link}>
@@ -243,7 +243,7 @@ export const NavbarButton = ({
   children: React.ReactNode;
   className?: string;
   variant?: "primary" | "secondary" | "dark" | "gradient";
-  props?: React.HTMLAttributes<HTMLElement>;
+  [key: string]: unknown;
   }) => {
   const baseStyles =
     "px-4 py-2 rounded-md bg-white button bg-white text-black text-sm font-bold relative cursor-pointer hover:-translate-y-0.5 transition duration-200 inline-block text-center";
@@ -257,12 +257,13 @@ export const NavbarButton = ({
       "bg-gradient-to-b from-blue-500 to-blue-700 text-white shadow-[0px_2px_0px_0px_rgba(255,255,255,0.3)_inset]",
   };
 
+  const TagComponent = Tag as React.ElementType;
   return (
-    <Tag
+    <TagComponent
       href={href || undefined}
       className={cn(baseStyles, variantStyles[variant], className)}
       {...props}>
       {children}
-    </Tag>
+    </TagComponent>
   );
 };

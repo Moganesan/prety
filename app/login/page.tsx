@@ -174,23 +174,13 @@ const Auth = () => {
               </div>
             )}
 
-            <Tabs defaultValue="signin" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 bg-white/10 border border-white/20">
-                <TabsTrigger
-                  value="signin"
-                  className="data-[state=active]:bg-white/20 text-white"
-                >
-                  Sign In
-                </TabsTrigger>
-                <TabsTrigger
-                  value="signup"
-                  className="data-[state=active]:bg-white/20 text-white"
-                >
-                  Sign Up
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="signin" className="space-y-4 mt-6">
+            <Tabs 
+              tabs={[
+                {
+                  title: "Sign In",
+                  value: "signin",
+                  content: (
+                    <div className="space-y-4 mt-6">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="signin-email" className="text-white">
@@ -228,9 +218,14 @@ const Auth = () => {
                     {signInMutation.isPending ? "Signing in..." : "Sign In"}
                   </Button>
                 </form>
-              </TabsContent>
-
-              <TabsContent value="signup" className="space-y-4 mt-6">
+                    </div>
+                  )
+                },
+                {
+                  title: "Sign Up", 
+                  value: "signup",
+                  content: (
+                    <div className="space-y-4 mt-6">
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-fullname" className="text-white">
@@ -301,8 +296,13 @@ const Auth = () => {
                       : "Create Account"}
                   </Button>
                 </form>
-              </TabsContent>
-            </Tabs>
+                    </div>
+                  )
+                }
+              ]}
+              containerClassName="w-full"
+              tabClassName="data-[state=active]:bg-white/20 text-white"
+            />
 
             <div className="mt-6">
               <div className="relative">

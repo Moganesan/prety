@@ -119,7 +119,7 @@ export default function PromptInput() {
         onKeyPress={handleKeyPress}
         placeholder="Ask Pretty to create a web app"
         className="flex-grow bg-transparent text-gray-200 text-lg placeholder-gray-400 border-none focus:outline-none resize-none w-full"
-        rows="3"
+        rows={3}
         disabled={createProjectMutation.isPending}
       />
 

@@ -1,8 +1,11 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/app/lib/utils";
 
 export const BentoGrid = ({
   className,
   children
+}: {
+  className?: string;
+  children: React.ReactNode;
 }) => {
   return (
     <div
@@ -21,6 +24,12 @@ export const BentoGridItem = ({
   description,
   header,
   icon
+}: {
+  className?: string;
+  title?: string;
+  description?: string;
+  header?: React.ReactNode;
+  icon?: React.ReactNode;
 }) => {
   return (
     <div
