@@ -86,7 +86,7 @@ export const ComparisonTable = () => {
                 <FeatureStatus text={item.Lovable} />
               </td>
               <td className="p-6 text-center">
-                <FeatureStatus text={item.Bolt} />
+                <FeatureStatus text={item.Bolt || ""} />
               </td>
             </tr>
           ))}

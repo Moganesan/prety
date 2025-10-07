@@ -102,7 +102,7 @@ export const FadeInDiv = ({ className, tabs, hovering }: { className?: string; t
     return tab.value === tabs[0].value;
   };
   return (
-    <div className="relative w-full h-full">
+    <div className="relative mt-10 w-full h-full">
       {tabs.map((tab, idx) => (
         <motion.div
           key={tab.value}
