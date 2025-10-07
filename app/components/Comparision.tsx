@@ -3,46 +3,40 @@ import React from "react";
 // Data parsed from the CSV file provided.
 const comparisonData = [
   {
-    feature: "Full-Stack Automation",
+    feature: "Frontend Development",
     prettyai: "✅",
-    traditional: "Frontend Only",
-    custom: "❌",
+    Lovable: "✅",
+    Bolt: "✅",
   },
   {
-    feature: "Specialized AI Agents",
+    feature: "Custom Backend Development",
     prettyai: "✅",
-    traditional: "❌",
-    custom: "❌",
-  },
-  {
-    feature: "Open Platform (No Lock-In)",
-    prettyai: "✅",
-    traditional: "❌",
-    custom: "✅",
+    Lovable: "Limited",
+    Bolt: "❌",
   },
   {
     feature: "Autopilot Scaling & DevOps",
     prettyai: "✅",
-    traditional: "Limited",
-    custom: "Manual",
+    Lovable: "Limited",
+    Bolt: "Manual",
   },
   {
     feature: "Automated Security Audits",
     prettyai: "✅",
-    traditional: "❌",
-    custom: "Manual",
+    Lovable: "❌",
+    Bolt: "Manual",
   },
   {
     feature: "Integrated CLI for Pros",
     prettyai: "✅",
-    traditional: "❌",
+    Lovable: "❌",
     custom: "✅",
   },
   {
     feature: "Built-in Global Payments",
     prettyai: "✅",
-    traditional: "Plugins Req.",
-    custom: "Manual",
+    Lovable: "Plugins Req.",
+    Bolt: "Manual",
   },
 ];
 
@@ -72,10 +66,10 @@ export const ComparisonTable = () => {
               <span className="relative z-10">Prettyai.dev</span>
             </th>
             <th className="text-center font-medium text-white/70 p-6">
-              Traditional No-Code
+              Lovable
             </th>
             <th className="text-center font-medium text-white/70 p-6">
-              Custom Dev
+              Bolt
             </th>
           </tr>
         </thead>
@@ -89,10 +83,10 @@ export const ComparisonTable = () => {
                 <FeatureStatus text={item.prettyai} />
               </td>
               <td className="p-6 text-center">
-                <FeatureStatus text={item.traditional} />
+                <FeatureStatus text={item.Lovable} />
               </td>
               <td className="p-6 text-center">
-                <FeatureStatus text={item.custom} />
+                <FeatureStatus text={item.Bolt} />
               </td>
             </tr>
           ))}
