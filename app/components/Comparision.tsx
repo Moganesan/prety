@@ -30,7 +30,7 @@ const comparisonData = [
     feature: "Integrated CLI for Pros",
     prettyai: "✅",
     Lovable: "❌",
-    custom: "✅",
+    Bolt: "❌",
   },
   {
     feature: "Built-in Global Payments",
