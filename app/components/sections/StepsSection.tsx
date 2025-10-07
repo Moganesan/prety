@@ -43,11 +43,14 @@ function StepsSection() {
       description:
         "Describe your data models, user authentication, and API needs. We build and connect it all—Postgres, Firebase, or your preferred tech.",
       content: (
-        <img
-          src="/dashboard-img.jpeg"
-          alt="Dashboard"
-          className="object-cover object-center h-full w-full rounded-xl m-8"
-        />
+        <video
+        src="/pretty_landing_step3.mp4"
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="object-cover object-center h-full w-full rounded-xl m-8"
+      />
       ),
     },
     {
