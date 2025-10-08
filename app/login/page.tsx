@@ -124,16 +124,7 @@ const Auth = () => {
 
       {/* Content */}
       <div className="relative z-10 w-full max-w-md">
-        <Card className="w-full bg-gray-800/90 backdrop-blur-md border-gray-700 rounded-2xl shadow-2xl">
-          {/* Close button */}
-          <div className="flex justify-end p-4">
-            <button className="text-gray-400 hover:text-white transition-colors">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
+        <Card className="w-full py-5 bg-gray-800/90 backdrop-blur-md border-gray-700 rounded-2xl shadow-2xl">
           <CardContent className="px-6 pb-6">
             {/* Tabs */}
             <div className="flex mb-6">
