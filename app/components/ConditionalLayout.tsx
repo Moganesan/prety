@@ -10,14 +10,15 @@ interface ConditionalLayoutProps {
 export default function ConditionalLayout({ children }: ConditionalLayoutProps) {
   const pathname = usePathname();
   
-  // Disable navbar and footer for project page
+  // Disable navbar and footer for project page and login page
   const isProjectPage = pathname?.startsWith('/project');
+  const isLoginPage = pathname === '/login';
   
   return (
     <>
-      {!isProjectPage && <NavigationBar />}
+      {!isProjectPage && !isLoginPage && <NavigationBar />}
       {children}
-      {!isProjectPage && <Footer />}
+      {!isProjectPage && !isLoginPage && <Footer />}
     </>
   );
 }

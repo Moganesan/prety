@@ -12,9 +12,6 @@ import {
 } from "@/app/components/ui/card";
 import {
   Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
 } from "@/app/components/ui/tabs";
 import { Separator } from "@/app/components/ui/separator";
 import { Github, Mail } from "lucide-react";
@@ -27,6 +24,7 @@ import { backendClient } from "@/app/requests/axios";
 const Auth = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signup');
 
   // TanStack Query hooks
   const signInMutation = useSignIn();
@@ -116,52 +114,56 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex items-center justify-center p-4">
-      {/* Gradient Background */}
-      <div className="absolute inset-0 hero-gradient opacity-90" />
-
-      {/* Animated gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-lovable-purple/20 via-lovable-blue/20 to-lovable-pink/20 animate-pulse" />
-
-      {/* Subtle pattern overlay */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:20px_20px]" />
-
-      {/* Floating elements for visual interest */}
-      <div
-        className="absolute top-20 left-10 w-32 h-32 bg-lovable-purple/10 rounded-full blur-xl animate-bounce"
-        style={{ animationDelay: "0s", animationDuration: "6s" }}
-      />
-      <div
-        className="absolute top-40 right-20 w-24 h-24 bg-lovable-blue/10 rounded-full blur-xl animate-bounce"
-        style={{ animationDelay: "2s", animationDuration: "8s" }}
-      />
-      <div
-        className="absolute bottom-40 left-20 w-28 h-28 bg-lovable-pink/10 rounded-full blur-xl animate-bounce"
-        style={{ animationDelay: "4s", animationDuration: "7s" }}
-      />
-      <div
-        className="absolute bottom-20 right-10 w-20 h-20 bg-lovable-orange/10 rounded-full blur-xl animate-bounce"
-        style={{ animationDelay: "1s", animationDuration: "9s" }}
-      />
+    <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background with glowing streaks */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black via-black to-gray-900">
+        <div className="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-blue-500/20 via-transparent to-transparent"></div>
+        <div className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-green-500/20 via-transparent to-transparent"></div>
+        <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-gradient-to-t from-red-500/20 via-transparent to-transparent"></div>
+      </div>
 
       {/* Content */}
       <div className="relative z-10 w-full max-w-md">
-        <Card className="w-full bg-white/10 backdrop-blur-md border-white/20">
-          <CardHeader className="text-center">
-            <div className="flex items-center justify-center mb-4">
-              <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
-                <span className="text-2xl">✨</span>
-              </div>
-            </div>
-            <CardTitle className="text-2xl font-bold text-white">
-              Welcome to pretty
-            </CardTitle>
-            <CardDescription className="text-white/80">
-              Sign in to your account or create a new one
-            </CardDescription>
-          </CardHeader>
+        <Card className="w-full bg-gray-800/90 backdrop-blur-md border-gray-700 rounded-2xl shadow-2xl">
+          {/* Close button */}
+          <div className="flex justify-end p-4">
+            <button className="text-gray-400 hover:text-white transition-colors">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
 
-          <CardContent>
+          <CardContent className="px-6 pb-6">
+            {/* Tabs */}
+            <div className="flex mb-6">
+              <button 
+                onClick={() => setActiveTab('signin')}
+                className={`flex-1 py-3 px-4 text-center rounded-lg transition-colors ${
+                  activeTab === 'signin' 
+                    ? 'bg-gray-700 text-white font-medium' 
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Sign in
+              </button>
+              <button 
+                onClick={() => setActiveTab('signup')}
+                className={`flex-1 py-3 px-4 text-center rounded-lg transition-colors ${
+                  activeTab === 'signup' 
+                    ? 'bg-gray-700 text-white font-medium' 
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Sign up
+              </button>
+            </div>
+
+            {/* Form Title */}
+            <h2 className="text-2xl font-bold text-white mb-6">
+              {activeTab === 'signin' ? 'Welcome back' : 'Create an account'}
+            </h2>
+
             {/* Error/Success Messages */}
             {error && (
               <div className="mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded-md">
@@ -174,178 +176,138 @@ const Auth = () => {
               </div>
             )}
 
-            <Tabs 
-              tabs={[
-                {
-                  title: "Sign In",
-                  value: "signin",
-                  content: (
-                    <div className="space-y-4 mt-6">
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-email" className="text-white">
-                      Email
-                    </Label>
-                    <Input
-                      id="signin-email"
-                      type="email"
-                      placeholder="Enter your email"
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/60"
-                      value={signInData.email}
-                      onChange={handleSignInChange}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-password" className="text-white">
-                      Password
-                    </Label>
-                    <Input
-                      id="signin-password"
-                      type="password"
-                      placeholder="Enter your password"
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/60"
-                      value={signInData.password}
-                      onChange={handleSignInChange}
-                      required
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    className="w-full bg-white/20 hover:bg-white/30 text-white border border-white/20"
-                    disabled={signInMutation.isPending}
-                  >
-                    {signInMutation.isPending ? "Signing in..." : "Sign In"}
-                  </Button>
-                </form>
-                    </div>
-                  )
-                },
-                {
-                  title: "Sign Up", 
-                  value: "signup",
-                  content: (
-                    <div className="space-y-4 mt-6">
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-fullname" className="text-white">
-                      Full Name
-                    </Label>
-                    <Input
-                      id="signup-fullname"
-                      type="text"
-                      placeholder="Enter your full name"
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/60"
-                      value={signUpData.fullname}
-                      onChange={handleSignUpChange}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email" className="text-white">
-                      Email
-                    </Label>
-                    <Input
-                      id="signup-email"
-                      type="email"
-                      placeholder="Enter your email"
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/60"
-                      value={signUpData.email}
-                      onChange={handleSignUpChange}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password" className="text-white">
-                      Password
-                    </Label>
-                    <Input
-                      id="signup-password"
-                      type="password"
-                      placeholder="Create a password"
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/60"
-                      value={signUpData.password}
-                      onChange={handleSignUpChange}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="signup-confirmPassword"
-                      className="text-white"
-                    >
-                      Confirm Password
-                    </Label>
-                    <Input
-                      id="signup-confirmPassword"
-                      type="password"
-                      placeholder="Confirm your password"
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/60"
-                      value={signUpData.confirmPassword}
-                      onChange={handleSignUpChange}
-                      required
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    className="w-full bg-white/20 hover:bg-white/30 text-white border border-white/20"
-                    disabled={signUpMutation.isPending}
-                  >
-                    {signUpMutation.isPending
-                      ? "Creating account..."
-                      : "Create Account"}
-                  </Button>
-                </form>
-                    </div>
-                  )
-                }
-              ]}
-              containerClassName="w-full"
-              tabClassName="data-[state=active]:bg-white/20 text-white"
-            />
-
-            <div className="mt-6">
-              <div className="relative">
-                <Separator className="bg-white/20" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="bg-transparent px-2 text-white/80 text-sm">
-                    Or continue with
-                  </span>
+            {/* Sign In Form */}
+            {activeTab === 'signin' && (
+              <form onSubmit={handleSignIn} className="space-y-4">
+                <div>
+                  <Input
+                    id="signin-email"
+                    type="email"
+                    placeholder="Enter your email"
+                    className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-lg"
+                    value={signInData.email}
+                    onChange={handleSignInChange}
+                    required
+                  />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4 mt-6">
+                <div>
+                  <Input
+                    id="signin-password"
+                    type="password"
+                    placeholder="Enter your password"
+                    className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-lg"
+                    value={signInData.password}
+                    onChange={handleSignInChange}
+                    required
+                  />
+                </div>
+
                 <Button
-                  variant="outline"
-                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                  onClick={() =>
-                    (window.location.href = `${backendClient.defaults.baseURL}/auth/google`)
-                  }
+                  type="submit"
+                  className="w-full bg-gray-200 hover:bg-gray-300 text-black font-semibold py-3 rounded-lg transition-colors"
+                  disabled={signInMutation.isPending}
                 >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Google
+                  {signInMutation.isPending ? "Signing in..." : "Sign in"}
                 </Button>
+              </form>
+            )}
+
+            {/* Sign Up Form */}
+            {activeTab === 'signup' && (
+              <form onSubmit={handleSignUp} className="space-y-4">
+                <div>
+                  <Input
+                    id="signup-fullname"
+                    type="text"
+                    placeholder="Full name"
+                    className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-lg"
+                    value={signUpData.fullname}
+                    onChange={handleSignUpChange}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Input
+                    id="signup-email"
+                    type="email"
+                    placeholder="Enter your email"
+                    className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-lg"
+                    value={signUpData.email}
+                    onChange={handleSignUpChange}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Input
+                    id="signup-password"
+                    type="password"
+                    placeholder="Create a password"
+                    className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-lg"
+                    value={signUpData.password}
+                    onChange={handleSignUpChange}
+                    required
+                  />
+                </div>
+
                 <Button
-                  variant="outline"
-                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                  onClick={() =>
-                    (window.location.href = `${backendClient.defaults.baseURL}/auth/github`)
-                  }
+                  type="submit"
+                  className="w-full bg-gray-200 hover:bg-gray-300 text-black font-semibold py-3 rounded-lg transition-colors"
+                  disabled={signUpMutation.isPending}
                 >
-                  <Github className="w-4 h-4 mr-2" />
-                  GitHub
+                  {signUpMutation.isPending ? "Creating account..." : "Create an account"}
                 </Button>
+              </form>
+            )}
+
+            {/* Separator */}
+            <div className="relative my-6">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-600"></div>
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-gray-800 text-gray-400">OR SIGN IN WITH</span>
               </div>
             </div>
 
-            <div className="mt-6 text-center">
-              <Link
-                href="/"
-                className="text-white/80 hover:text-white text-sm underline-offset-4 hover:underline transition-smooth"
+            {/* Social Login */}
+            <div className="grid grid-cols-2 gap-4">
+              <Button
+                variant="outline"
+                className="bg-gray-700 border-gray-600 text-white hover:bg-gray-600 rounded-lg py-3"
+                onClick={() =>
+                  (window.location.href = `${backendClient.defaults.baseURL}/auth/google`)
+                }
               >
-                Back to home
-              </Link>
+                <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                Google
+              </Button>
+              <Button
+                variant="outline"
+                className="bg-gray-700 border-gray-600 text-white hover:bg-gray-600 rounded-lg py-3"
+                onClick={() =>
+                  (window.location.href = `${backendClient.defaults.baseURL}/auth/github`)
+                }
+              >
+                <Github className="w-5 h-5 mr-2" />
+                GitHub
+              </Button>
             </div>
+
+            {/* Terms */}
+            <p className="text-center text-gray-400 text-sm mt-6">
+              By creating an account, you agree to our{" "}
+              <Link href="/terms" className="text-blue-400 hover:text-blue-300 underline">
+                Terms & Service
+              </Link>
+            </p>
           </CardContent>
         </Card>
       </div>
